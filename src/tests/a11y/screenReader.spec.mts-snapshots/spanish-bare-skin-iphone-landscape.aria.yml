@@ -1,0 +1,47 @@
+- banner:
+  - button "Abrir Menú"
+  - link "Beauty Space Co":
+    - /url: /
+  - link "Reservar cita":
+    - /url: https://google.com
+- main:
+  - region "Bare Skin Co":
+    - heading "Bare Skin Co" [level=1]
+    - img "Giselle de Bare Skin Co, sentada en un banco con un blazer café, sosteniendo una copa de martini con perlas de cera"
+    - paragraph: Hola, soy Giselle, la esteticista detrás de Bare Skin Co. [Aquí va la presentación de Giselle, en sus propias palabras.]
+    - paragraph: "[La despedida de Giselle]"
+    - paragraph: Giselle
+    - paragraph: Esteticista con licencia
+    - link "Reservar con Giselle":
+      - /url: https://google.com
+    - list:
+      - listitem:
+        - link "Bare Skin Co en Instagram":
+          - /url: https://www.instagram.com/_thebareskinco
+          - text: ""
+      - listitem:
+        - link "Bare Skin Co en TikTok":
+          - /url: https://www.tiktok.com/@_thebareskinco
+          - text: ""
+  - region "Dónde encontrarme":
+    - heading "Dónde encontrarme" [level=2]
+    - text: /\d+ E Main St East Dundee, IL/
+    - paragraph: Solo con cita
+    - link "Cómo llegar":
+      - /url: https://www.google.com/maps/search/?api=1&query=10+E+Main+St%2C+East+Dundee%2C+IL
+    - 'img "Mapa: Beauty Space Co está en Main Street, en East Dundee, del lado este del río Fox"'
+- contentinfo:
+  - link "Beauty Space Co":
+    - /url: /es
+  - list:
+    - listitem:
+      - link "Bare Skin Co en Instagram":
+        - /url: https://www.instagram.com/_thebareskinco
+    - listitem:
+      - link "Bare Skin Co en TikTok":
+        - /url: https://www.tiktok.com/@_thebareskinco
+  - list:
+    - listitem: Atendemos East y West Dundee
+    - listitem: Depilación + cejas
+    - listitem: Se habla español
+  - paragraph: /© \d+ Beauty Space Co/

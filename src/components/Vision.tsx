@@ -48,25 +48,7 @@ export function Vision() {
 					<p className="mt-5 max-w-md text-base/relaxed text-primary/80">
 						{text.description}
 					</p>
-					{/*
-					 * The two studios, side by side at the same size. Both stay
-					 * on one line, shrinking on narrow phones and again where
-					 * this text shares the row with the photo. If they still
-					 * can't fit (someone widens the letter spacing, or the
-					 * script fonts fail to load), each name wraps inside its own
-					 * column, so the divider stays between them. The padding
-					 * keeps the divider as tall as it was when the names were
-					 * links; they become links again once each studio has its
-					 * own page.
-					 */}
-					<ul className="mt-8 flex items-center text-[clamp(1.125rem,6vw,1.75rem)] leading-none sm:text-4xl/none lg:text-[clamp(1.75rem,calc(4.5vw-1.125rem),2.25rem)]">
-						<li className="py-1 pr-3 font-birthstone sm:pr-5">
-							Bare Skin Co
-						</li>
-						<li className="border-l border-primary/30 py-1 pl-3 font-doulaise sm:pl-5">
-							Cherry Glow Studio
-						</li>
-					</ul>
+					{/* the next section, Meet our waxers, introduces each of them */}
 				</div>
 			</div>
 		</section>

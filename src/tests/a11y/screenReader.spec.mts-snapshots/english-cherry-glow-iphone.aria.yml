@@ -1,0 +1,47 @@
+- banner:
+  - button "Open Menu"
+  - link "Beauty Space Co":
+    - /url: /
+  - link "Book":
+    - /url: https://google.com
+- main:
+  - region "Cherry Glow Studio":
+    - heading "Cherry Glow Studio" [level=1]
+    - img "Estefania of Cherry Glow Studio sitting on the studio floor with a rotary phone, surrounded by waxing posters"
+    - paragraph: Hi, I'm Estefania, the waxer behind Cherry Glow Studio. I'm passionate about helping you feel confident and comfortable in your skin. My goal is to give every client a great waxing experience while helping you achieve smoother skin with less irritation and ingrown hairs. I love building connections with my clients and making everyone feel welcome!
+    - paragraph: I can't wait to meet you!
+    - paragraph: Estefania
+    - paragraph: Licensed esthetician
+    - link "Book with Estefania":
+      - /url: https://google.com
+    - list:
+      - listitem:
+        - link "Cherry Glow Studio on Instagram":
+          - /url: https://www.instagram.com/cherryglow.studioo
+          - text: ""
+      - listitem:
+        - link "Cherry Glow Studio on TikTok":
+          - /url: https://www.tiktok.com/@cherryy_glow_studio
+          - text: ""
+  - region "Where to find me":
+    - heading "Where to find me" [level=2]
+    - text: /\d+ E Main St East Dundee, IL/
+    - paragraph: By appointment only
+    - link "Get directions":
+      - /url: https://www.google.com/maps/search/?api=1&query=10+E+Main+St%2C+East+Dundee%2C+IL
+    - 'img "Map: Beauty Space Co is on Main Street in East Dundee, on the east side of the Fox River"'
+- contentinfo:
+  - link "Beauty Space Co":
+    - /url: /
+  - list:
+    - listitem:
+      - link "Cherry Glow Studio on Instagram":
+        - /url: https://www.instagram.com/cherryglow.studioo
+    - listitem:
+      - link "Cherry Glow Studio on TikTok":
+        - /url: https://www.tiktok.com/@cherryy_glow_studio
+  - list:
+    - listitem: Serving East & West Dundee
+    - listitem: Waxing + brows
+    - listitem: Se habla español
+  - paragraph: /© \d+ Beauty Space Co/

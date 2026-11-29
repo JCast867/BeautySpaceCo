@@ -33,9 +33,15 @@
     - paragraph: Sobre nosotras
     - heading "Dos chicas. Una misma visión." [level=2]
     - paragraph: "Somos dos esteticistas con licencia que compartimos la pasión de ayudarte a sentirte con confianza en tu piel. Cada una tiene su propio estilo, pero nos une el mismo objetivo: brindarte una experiencia cómoda, resultados suaves y un espacio donde siempre te sientas a gusto."
+  - region "Conoce a nuestras esteticistas":
+    - heading "Conoce a nuestras esteticistas" [level=2]
     - list:
-      - listitem: Bare Skin Co
-      - listitem: Cherry Glow Studio
+      - listitem:
+        - link "Bare Skin Co Conoce a Giselle":
+          - /url: /es/bare-skin
+      - listitem:
+        - link "Cherry Glow Studio Conoce a Estefania":
+          - /url: /es/cherry-glow
   - region "Por qué elegirnos":
     - heading "Por qué elegirnos" [level=2]
     - list:
@@ -48,9 +54,8 @@
       - listitem:
         - paragraph: Dos profesionales, más flexibilidad
 - contentinfo:
-  - paragraph: Bare Skin Co Cherry Glow Studio
-  - link "Reservar cita":
-    - /url: https://google.com
+  - link "Beauty Space Co":
+    - /url: /es
   - list:
     - listitem:
       - button "Síguenos en Instagram"
@@ -60,3 +65,4 @@
     - listitem: Atendemos East y West Dundee
     - listitem: Depilación + cejas
     - listitem: Se habla español
+  - paragraph: /© \d+ Beauty Space Co/

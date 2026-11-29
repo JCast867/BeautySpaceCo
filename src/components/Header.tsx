@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useMatch } from "react-router";
 
 import { bookingLink } from "../config/site.ts";
-import { translations, useLanguage } from "../locales/language.ts";
+import { homePaths, translations, useLanguage } from "../locales/language.ts";
 import { getNavigation } from "../locales/navigation.ts";
 import { DesktopLinks } from "./DesktopLinks.tsx";
 import { MenuButton, MobileMenu } from "./MobileMenu.tsx";
@@ -13,7 +13,8 @@ import { studios } from "./socials.ts";
 export function Header() {
 	const language = useLanguage();
 	const text = translations[language];
-	const links = getNavigation(language);
+	const isHome = useMatch(homePaths[language]) !== null;
+	const links = getNavigation(language, isHome);
 	const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
 	const hasScrolled = useHasScrolled();
 	const headerRef = useRef<HTMLElement>(null);

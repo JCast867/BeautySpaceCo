@@ -7,9 +7,9 @@ import { platforms, studios } from "./socials.ts";
 
 type SocialMenuProps = {
 	/**
-	 * The header's icons sit on cream and their card drops down. The
-	 * footer's sit on near-black at the very bottom of the page, so their
-	 * card opens upward instead.
+	 * The header's card drops down from the bar. The footer's icons sit at
+	 * the very bottom of the page, so their card opens upward instead,
+	 * centered over the icons like the rest of the footer.
 	 */
 	placement: "header" | "footer";
 	className?: string;
@@ -24,8 +24,8 @@ const looks = {
 	},
 	footer: {
 		trigger:
-			"size-11 duration-300 focus-visible:outline-primary aria-expanded:bg-primary aria-expanded:text-neutral-900 not-aria-expanded:hover:bg-primary/10",
-		card: "bottom-full left-1/2 mb-3 -translate-x-1/2 lg:right-0 lg:left-auto lg:translate-x-0",
+			"size-12 duration-500 hover:text-primary focus-visible:text-primary focus-visible:outline-espresso aria-expanded:text-primary",
+		card: "bottom-full left-1/2 mb-3 -translate-x-1/2",
 		folded: "[clip-path:inset(100%_0_0_0)]",
 	},
 } as const;
@@ -109,7 +109,7 @@ export function SocialMenu({ placement, className = "" }: SocialMenuProps) {
 							}}
 							className={`group/fill relative isolate flex cursor-pointer items-center justify-center overflow-hidden rounded-full transition-colors ease-glide focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none ${look.trigger}`}
 						>
-							{placement === "header" && <RisingFill />}
+							<RisingFill />
 							<Icon />
 						</button>
 

@@ -7,8 +7,13 @@
 	--color-mocha: #7a6358;
 	/* The mockup's soft band behind Why choose us, a shade warmer than cream */
 	--color-linen: #f0e9e1;
-	/* The darkest roast, for the footer: reads as black but stays warm */
-	--color-roast: #1c1411;
+	/*
+	 * The soft frame around a waxer's photo on her page: a thin mocha mat
+	 * that fades out into a glow.
+	 */
+	--shadow-frame:
+		0 0 0 0.75rem rgb(122 99 88 / 0.2),
+		0 0 2.5rem 0.75rem rgb(122 99 88 / 0.18);
 
 	/* Quick start, long soft settle: the curve for anything arriving */
 	--ease-glide: cubic-bezier(0.22, 1, 0.36, 1);

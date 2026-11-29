@@ -43,6 +43,10 @@
 		"description": "Somos dos esteticistas con licencia que compartimos la pasión de ayudarte a sentirte con confianza en tu piel. Cada una tiene su propio estilo, pero nos une el mismo objetivo: brindarte una experiencia cómoda, resultados suaves y un espacio donde siempre te sientas a gusto.",
 		"imageAlt": "Las dos esteticistas detrás de Bare Skin Co y Cherry Glow Studio, espalda con espalda"
 	},
+	"meet": {
+		"heading": "Conoce a nuestras esteticistas",
+		"link": "Conoce a {name}"
+	},
 	"whyUs": {
 		"eyebrow": "Por qué elegirnos",
 		"clean": {
@@ -62,10 +66,35 @@
 			"second": "más flexibilidad"
 		}
 	},
+	"waxer": {
+		"title": "{name} de {studio} | Beauty Space Co",
+		"greeting": "Hola, soy {name}, la esteticista detrás de {studio}.",
+		"role": "Esteticista con licencia",
+		"book": "Reservar con {name}",
+		"location": {
+			"heading": "Dónde encontrarme",
+			"appointments": "Solo con cita",
+			"directions": "Cómo llegar",
+			"map": "Mapa: Beauty Space Co está en Main Street, en East Dundee, del lado este del río Fox"
+		}
+	},
+	"waxers": {
+		"bareSkinCo": {
+			"about": "[Aquí va la presentación de Giselle, en sus propias palabras.]",
+			"signoff": "[La despedida de Giselle]",
+			"imageAlt": "Giselle de Bare Skin Co, sentada en un banco con un blazer café, sosteniendo una copa de martini con perlas de cera"
+		},
+		"cherryGlowStudio": {
+			"about": "Me apasiona ayudarte a sentirte con confianza y a gusto en tu piel. Mi meta es darle a cada cliente una gran experiencia de depilación y ayudarte a lograr una piel más suave, con menos irritación y menos vellos encarnados. ¡Me encanta crear conexiones con mis clientes y hacer que cada persona se sienta bienvenida!",
+			"signoff": "¡Ya quiero conocerte!",
+			"imageAlt": "Estefania de Cherry Glow Studio sentada en el piso del estudio con un teléfono de disco, rodeada de carteles de depilación"
+		}
+	},
 	"footer": {
 		"area": "Atendemos East y West Dundee",
 		"services": "Depilación + cejas",
-		"language": "Se habla español"
+		"language": "Se habla español",
+		"copyright": "© {year} Beauty Space Co"
 	},
 	"notFound": {
 		"issue": "Vol. 1 Núm. 404",

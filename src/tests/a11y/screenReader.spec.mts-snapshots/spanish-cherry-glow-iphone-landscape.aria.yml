@@ -1,0 +1,47 @@
+- banner:
+  - button "Abrir Menú"
+  - link "Beauty Space Co":
+    - /url: /
+  - link "Reservar cita":
+    - /url: https://google.com
+- main:
+  - region "Cherry Glow Studio":
+    - heading "Cherry Glow Studio" [level=1]
+    - img "Estefania de Cherry Glow Studio sentada en el piso del estudio con un teléfono de disco, rodeada de carteles de depilación"
+    - paragraph: Hola, soy Estefania, la esteticista detrás de Cherry Glow Studio. Me apasiona ayudarte a sentirte con confianza y a gusto en tu piel. Mi meta es darle a cada cliente una gran experiencia de depilación y ayudarte a lograr una piel más suave, con menos irritación y menos vellos encarnados. ¡Me encanta crear conexiones con mis clientes y hacer que cada persona se sienta bienvenida!
+    - paragraph: ¡Ya quiero conocerte!
+    - paragraph: Estefania
+    - paragraph: Esteticista con licencia
+    - link "Reservar con Estefania":
+      - /url: https://google.com
+    - list:
+      - listitem:
+        - link "Cherry Glow Studio en Instagram":
+          - /url: https://www.instagram.com/cherryglow.studioo
+          - text: ""
+      - listitem:
+        - link "Cherry Glow Studio en TikTok":
+          - /url: https://www.tiktok.com/@cherryy_glow_studio
+          - text: ""
+  - region "Dónde encontrarme":
+    - heading "Dónde encontrarme" [level=2]
+    - text: /\d+ E Main St East Dundee, IL/
+    - paragraph: Solo con cita
+    - link "Cómo llegar":
+      - /url: https://www.google.com/maps/search/?api=1&query=10+E+Main+St%2C+East+Dundee%2C+IL
+    - 'img "Mapa: Beauty Space Co está en Main Street, en East Dundee, del lado este del río Fox"'
+- contentinfo:
+  - link "Beauty Space Co":
+    - /url: /es
+  - list:
+    - listitem:
+      - link "Cherry Glow Studio en Instagram":
+        - /url: https://www.instagram.com/cherryglow.studioo
+    - listitem:
+      - link "Cherry Glow Studio en TikTok":
+        - /url: https://www.tiktok.com/@cherryy_glow_studio
+  - list:
+    - listitem: Atendemos East y West Dundee
+    - listitem: Depilación + cejas
+    - listitem: Se habla español
+  - paragraph: /© \d+ Beauty Space Co/
