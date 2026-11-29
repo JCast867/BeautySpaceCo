@@ -11,7 +11,9 @@ type SitePage = {
 	title: string | RegExp;
 	/**
 	 * Whether to also test the header's and footer's menus open here.
-	 * They're the same on every page, so the home pages cover them.
+	 * They're the same on every page that has them, so the home pages cover
+	 * them. A waxer's page has no footer menu: its icons link straight to
+	 * her own profiles.
 	 */
 	opensMenus: boolean;
 };
@@ -32,6 +34,35 @@ export const sitePages: readonly SitePage[] = [
 		path: "/es",
 		title: /Beauty ?Space ?Co/u,
 		opensMenus: true,
+	},
+	// Each waxer's own page.
+	{
+		name: "English Bare Skin Co page",
+		outline: "english-bare-skin",
+		path: "/bare-skin",
+		title: "Giselle of Bare Skin Co | Beauty Space Co",
+		opensMenus: false,
+	},
+	{
+		name: "Spanish Bare Skin Co page",
+		outline: "spanish-bare-skin",
+		path: "/es/bare-skin",
+		title: "Giselle de Bare Skin Co | Beauty Space Co",
+		opensMenus: false,
+	},
+	{
+		name: "English Cherry Glow Studio page",
+		outline: "english-cherry-glow",
+		path: "/cherry-glow",
+		title: "Estefania of Cherry Glow Studio | Beauty Space Co",
+		opensMenus: false,
+	},
+	{
+		name: "Spanish Cherry Glow Studio page",
+		outline: "spanish-cherry-glow",
+		path: "/es/cherry-glow",
+		title: "Estefania de Cherry Glow Studio | Beauty Space Co",
+		opensMenus: false,
 	},
 	// Any address without a page of its own, like an old link or a typo.
 	{

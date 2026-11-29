@@ -1,0 +1,47 @@
+- banner:
+  - button "Open Menu"
+  - link "Beauty Space Co":
+    - /url: /
+  - link "Book now":
+    - /url: https://google.com
+- main:
+  - region "Bare Skin Co":
+    - heading "Bare Skin Co" [level=1]
+    - img "Giselle of Bare Skin Co, seated on a stool in a brown blazer and holding a martini glass of wax beads"
+    - paragraph: Hi, I'm Giselle, the waxer behind Bare Skin Co. [Giselle's intro goes here, in her own words.]
+    - paragraph: "[Giselle's sign-off]"
+    - paragraph: Giselle
+    - paragraph: Licensed esthetician
+    - link "Book with Giselle":
+      - /url: https://google.com
+    - list:
+      - listitem:
+        - link "Bare Skin Co on Instagram":
+          - /url: https://www.instagram.com/_thebareskinco
+          - text: ""
+      - listitem:
+        - link "Bare Skin Co on TikTok":
+          - /url: https://www.tiktok.com/@_thebareskinco
+          - text: ""
+  - region "Where to find me":
+    - heading "Where to find me" [level=2]
+    - text: /\d+ E Main St East Dundee, IL/
+    - paragraph: By appointment only
+    - link "Get directions":
+      - /url: https://www.google.com/maps/search/?api=1&query=10+E+Main+St%2C+East+Dundee%2C+IL
+    - 'img "Map: Beauty Space Co is on Main Street in East Dundee, on the east side of the Fox River"'
+- contentinfo:
+  - link "Beauty Space Co":
+    - /url: /
+  - list:
+    - listitem:
+      - link "Bare Skin Co on Instagram":
+        - /url: https://www.instagram.com/_thebareskinco
+    - listitem:
+      - link "Bare Skin Co on TikTok":
+        - /url: https://www.tiktok.com/@_thebareskinco
+  - list:
+    - listitem: Serving East & West Dundee
+    - listitem: Waxing + brows
+    - listitem: Se habla español
+  - paragraph: /© \d+ Beauty Space Co/

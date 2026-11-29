@@ -17,9 +17,8 @@
       - img "The two estheticians behind Bare Skin Co and Cherry Glow Studio, reading a newspaper together"
       - text: ""
 - contentinfo:
-  - paragraph: Bare Skin Co Cherry Glow Studio
-  - link "Book now":
-    - /url: https://google.com
+  - link "Beauty Space Co":
+    - /url: /
   - list:
     - listitem:
       - button "Follow us on Instagram"
@@ -29,3 +28,4 @@
     - listitem: Serving East & West Dundee
     - listitem: Waxing + brows
     - listitem: Se habla español
+  - paragraph: /© \d+ Beauty Space Co/

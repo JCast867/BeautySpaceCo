@@ -149,6 +149,25 @@ for (const [language, path, labels] of [
 	}
 }
 
+/** Where the links in the header's main navigation lead. */
+function navigationLinks(html: string) {
+	const nav = /<nav\b[^>]*>(.*?)<\/nav>/su.exec(html)?.[1] ?? "";
+	return Array.from(nav.matchAll(/href="([^"]+)"/gu), (match) => match[1]);
+}
+
+// Away from the home page, like on a waxer's own page, the same links lead
+// back to the home page's sections in that language.
+for (const [path, hrefs] of [
+	["/cherry-glow", ["/", "/#services", "/#about"]],
+	["/es/bare-skin", ["/es", "/es#services", "/es#about"]],
+] as const) {
+	test(`header links on ${path} lead back to the home page's sections`, () => {
+		expect(navigationLinks(render(path, createElement(Header)))).toEqual(
+			hrefs,
+		);
+	});
+}
+
 test("Spanish menu accessibility labels are translated and controls reference the real ID", () => {
 	const button = render(
 		"/es",

@@ -33,9 +33,15 @@
     - paragraph: About us
     - heading "Two girls. Same vision." [level=2]
     - paragraph: We're two licensed estheticians with a shared passion for helping you feel confident in your skin. Each of us brings our own style, but we're united by the same goal — to give you a comfortable experience, smooth results, and a space where you always feel at ease.
+  - region "Meet our waxers":
+    - heading "Meet our waxers" [level=2]
     - list:
-      - listitem: Bare Skin Co
-      - listitem: Cherry Glow Studio
+      - listitem:
+        - link "Bare Skin Co Meet Giselle":
+          - /url: /bare-skin
+      - listitem:
+        - link "Cherry Glow Studio Meet Estefania":
+          - /url: /cherry-glow
   - region "Why choose us":
     - heading "Why choose us" [level=2]
     - list:
@@ -48,9 +54,8 @@
       - listitem:
         - paragraph: Two professionals, more flexibility
 - contentinfo:
-  - paragraph: Bare Skin Co Cherry Glow Studio
-  - link "Book now":
-    - /url: https://google.com
+  - link "Beauty Space Co":
+    - /url: /
   - list:
     - listitem:
       - button "Follow us on Instagram"
@@ -60,3 +65,4 @@
     - listitem: Serving East & West Dundee
     - listitem: Waxing + brows
     - listitem: Se habla español
+  - paragraph: /© \d+ Beauty Space Co/

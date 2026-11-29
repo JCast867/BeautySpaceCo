@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Link } from "react-router";
 
 import photoSmall from "../assets/not-found-480.webp";
@@ -7,6 +6,7 @@ import photoLarge from "../assets/not-found-960.webp";
 import photoExtraLarge from "../assets/not-found-1440.webp";
 import { bookingLink } from "../config/site.ts";
 import { homePaths, translations, useLanguage } from "../locales/language.ts";
+import { usePageTitle } from "./usePageTitle.ts";
 
 /**
  * Shown for any address the site has no page for. In the photo, from the
@@ -121,15 +121,4 @@ export function NotFound() {
 			</div>
 		</section>
 	);
-}
-
-/** Names the browser tab while this page is open, then gives the site's title back. */
-function usePageTitle(title: string) {
-	useEffect(() => {
-		const siteTitle = document.title;
-		document.title = title;
-		return () => {
-			document.title = siteTitle;
-		};
-	}, [title]);
 }

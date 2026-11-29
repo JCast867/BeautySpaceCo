@@ -1,8 +1,11 @@
+import { createElement } from "react";
 import type { RouteObject } from "react-router";
 
 import { Layout } from "../components/Layout.tsx";
+import { waxerKeys, waxers } from "../config/waxers.ts";
 import { Home } from "../pages/Home.tsx";
 import { NotFound } from "../pages/NotFound.tsx";
+import { Waxer } from "../pages/Waxer.tsx";
 
 /**
  * The same pages in both languages: English at /, Spanish under /es.
@@ -12,6 +15,11 @@ import { NotFound } from "../pages/NotFound.tsx";
  */
 const children: RouteObject[] = [
 	{ index: true, Component: Home },
+	// Each waxer's own page, like /cherry-glow.
+	...waxerKeys.map((key) => ({
+		path: waxers[key].slug,
+		element: createElement(Waxer, { waxer: key }),
+	})),
 	// Any other address, like an old link or a typo.
 	{ path: "*", Component: NotFound },
 ];

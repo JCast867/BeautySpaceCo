@@ -30,6 +30,27 @@ from = "/es"
 to = "/index.html"
 status = 200
 
+# Each waxer's own page, in both languages.
+[[redirects]]
+from = "/bare-skin"
+to = "/index.html"
+status = 200
+
+[[redirects]]
+from = "/es/bare-skin"
+to = "/index.html"
+status = 200
+
+[[redirects]]
+from = "/cherry-glow"
+to = "/index.html"
+status = 200
+
+[[redirects]]
+from = "/es/cherry-glow"
+to = "/index.html"
+status = 200
+
 # Any other address still loads the app, which shows its not-found page,
 # but with a 404 status so search engines drop it. Keep this rule last:
 # Netlify uses the first rule that matches.
