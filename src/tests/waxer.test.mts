@@ -126,8 +126,9 @@ test.each([
 		waxer: "bareSkinCo",
 		other: "cherryGlowStudio",
 		text: [
-			"Hi, I'm Giselle, the waxer behind Bare Skin Co.",
-			"Giselle Licensed esthetician",
+			"Hi I’m Giselle, the esthetician behind Bare Skin Co! I’ve been a licensed esthetician for 3 years and have spent the last 2 years specializing in full-body waxing.",
+			"Whether it’s your first wax or you’ve been waxing for years",
+			"I look forward to being a part of your self-care routine! Giselle Licensed esthetician",
 			"Where to find me",
 			"By appointment only",
 		],
@@ -142,8 +143,9 @@ test.each([
 		waxer: "bareSkinCo",
 		other: "cherryGlowStudio",
 		text: [
-			"Hola, soy Giselle, la esteticista detrás de Bare Skin Co.",
-			"Giselle Esteticista con licencia",
+			"¡Hola! Soy Giselle, la esteticista detrás de Bare Skin Co. Obtuve mi licencia de esteticista hace tres años y en los últimos dos me he especializado en la depilación de cuerpo completo con cera.",
+			"Tanto si es tu primera depilación con cera como si llevas años depilándote",
+			"¡Me encantará formar parte de tu rutina de cuidado personal! Giselle Esteticista con licencia",
 			"Dónde encontrarme",
 			"Solo con cita",
 		],

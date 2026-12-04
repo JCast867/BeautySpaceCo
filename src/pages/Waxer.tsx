@@ -96,9 +96,14 @@ export function Waxer({ waxer: key }: WaxerProps) {
 						</div>
 
 						<div className="max-w-150">
-							<p className="font-didone text-[clamp(1.3125rem,calc(0.875rem+0.95vw),1.625rem)]/normal text-pretty">
-								{fill(page.greeting)} {copy.about}
-							</p>
+							{copy.about.map((paragraph) => (
+								<p
+									key={paragraph}
+									className="font-didone text-[clamp(1.3125rem,calc(0.875rem+0.95vw),1.625rem)]/normal text-pretty not-first:mt-[1.1em]"
+								>
+									{paragraph}
+								</p>
+							))}
 							<p className="mt-[1.1em] font-didone text-[clamp(1.3125rem,calc(0.875rem+0.95vw),1.625rem)]/normal">
 								{copy.signoff}
 							</p>
