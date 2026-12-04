@@ -68,7 +68,6 @@
 	},
 	"waxer": {
 		"title": "{name} de {studio} | Beauty Space Co",
-		"greeting": "Hola, soy {name}, la esteticista detrás de {studio}.",
 		"role": "Esteticista con licencia",
 		"book": "Reservar con {name}",
 		"location": {
@@ -80,12 +79,17 @@
 	},
 	"waxers": {
 		"bareSkinCo": {
-			"about": "[Aquí va la presentación de Giselle, en sus propias palabras.]",
-			"signoff": "[La despedida de Giselle]",
+			"about": [
+				"¡Hola! Soy Giselle, la esteticista detrás de Bare Skin Co. Obtuve mi licencia de esteticista hace tres años y en los últimos dos me he especializado en la depilación de cuerpo completo con cera.",
+				"Me encanta lo que hago y me enorgullece crear un ambiente cómodo y acogedor para mis clientes. Tanto si es tu primera depilación con cera como si llevas años depilándote, mi meta es que te sientas a gusto, en confianza y en buenas manos durante toda tu visita."
+			],
+			"signoff": "¡Me encantará formar parte de tu rutina de cuidado personal!",
 			"imageAlt": "Giselle de Bare Skin Co, sentada en un banco con un blazer café, sosteniendo una copa de martini con perlas de cera"
 		},
 		"cherryGlowStudio": {
-			"about": "Me apasiona ayudarte a sentirte con confianza y a gusto en tu piel. Mi meta es darle a cada cliente una gran experiencia de depilación y ayudarte a lograr una piel más suave, con menos irritación y menos vellos encarnados. ¡Me encanta crear conexiones con mis clientes y hacer que cada persona se sienta bienvenida!",
+			"about": [
+				"Hola, soy Estefania, la esteticista detrás de Cherry Glow Studio. Me apasiona ayudarte a sentirte con confianza y a gusto en tu piel. Mi meta es darle a cada cliente una gran experiencia de depilación y ayudarte a lograr una piel más suave, con menos irritación y menos vellos encarnados. ¡Me encanta crear conexiones con mis clientes y hacer que cada persona se sienta bienvenida!"
+			],
 			"signoff": "¡Ya quiero conocerte!",
 			"imageAlt": "Estefania de Cherry Glow Studio sentada en el piso del estudio con un teléfono de disco, rodeada de carteles de depilación"
 		}

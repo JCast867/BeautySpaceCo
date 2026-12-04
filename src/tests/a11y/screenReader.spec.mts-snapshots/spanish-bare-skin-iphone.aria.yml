@@ -8,8 +8,9 @@
   - region "Bare Skin Co":
     - heading "Bare Skin Co" [level=1]
     - img "Giselle de Bare Skin Co, sentada en un banco con un blazer café, sosteniendo una copa de martini con perlas de cera"
-    - paragraph: Hola, soy Giselle, la esteticista detrás de Bare Skin Co. [Aquí va la presentación de Giselle, en sus propias palabras.]
-    - paragraph: "[La despedida de Giselle]"
+    - paragraph: ¡Hola! Soy Giselle, la esteticista detrás de Bare Skin Co. Obtuve mi licencia de esteticista hace tres años y en los últimos dos me he especializado en la depilación de cuerpo completo con cera.
+    - paragraph: Me encanta lo que hago y me enorgullece crear un ambiente cómodo y acogedor para mis clientes. Tanto si es tu primera depilación con cera como si llevas años depilándote, mi meta es que te sientas a gusto, en confianza y en buenas manos durante toda tu visita.
+    - paragraph: ¡Me encantará formar parte de tu rutina de cuidado personal!
     - paragraph: Giselle
     - paragraph: Esteticista con licencia
     - link "Reservar con Giselle":

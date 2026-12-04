@@ -23,8 +23,9 @@
   - region "Bare Skin Co":
     - heading "Bare Skin Co" [level=1]
     - img "Giselle of Bare Skin Co, seated on a stool in a brown blazer and holding a martini glass of wax beads"
-    - paragraph: Hi, I'm Giselle, the waxer behind Bare Skin Co. [Giselle's intro goes here, in her own words.]
-    - paragraph: "[Giselle's sign-off]"
+    - paragraph: Hi I’m Giselle, the esthetician behind Bare Skin Co! I’ve been a licensed esthetician for 3 years and have spent the last 2 years specializing in full-body waxing.
+    - paragraph: I love what I do and take pride in creating a comfortable, welcoming environment for my clients. Whether it’s your first wax or you’ve been waxing for years, my goal is to make sure you feel comfortable, confident, and well taken care of throughout your visit.
+    - paragraph: I look forward to being a part of your self-care routine!
     - paragraph: Giselle
     - paragraph: Licensed esthetician
     - link "Book with Giselle":

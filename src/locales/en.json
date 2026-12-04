@@ -68,7 +68,6 @@
 	},
 	"waxer": {
 		"title": "{name} of {studio} | Beauty Space Co",
-		"greeting": "Hi, I'm {name}, the waxer behind {studio}.",
 		"role": "Licensed esthetician",
 		"book": "Book with {name}",
 		"location": {
@@ -80,12 +79,17 @@
 	},
 	"waxers": {
 		"bareSkinCo": {
-			"about": "[Giselle's intro goes here, in her own words.]",
-			"signoff": "[Giselle's sign-off]",
+			"about": [
+				"Hi I’m Giselle, the esthetician behind Bare Skin Co! I’ve been a licensed esthetician for 3 years and have spent the last 2 years specializing in full-body waxing.",
+				"I love what I do and take pride in creating a comfortable, welcoming environment for my clients. Whether it’s your first wax or you’ve been waxing for years, my goal is to make sure you feel comfortable, confident, and well taken care of throughout your visit."
+			],
+			"signoff": "I look forward to being a part of your self-care routine!",
 			"imageAlt": "Giselle of Bare Skin Co, seated on a stool in a brown blazer and holding a martini glass of wax beads"
 		},
 		"cherryGlowStudio": {
-			"about": "I'm passionate about helping you feel confident and comfortable in your skin. My goal is to give every client a great waxing experience while helping you achieve smoother skin with less irritation and ingrown hairs. I love building connections with my clients and making everyone feel welcome!",
+			"about": [
+				"Hi, I'm Estefania, the waxer behind Cherry Glow Studio. I'm passionate about helping you feel confident and comfortable in your skin. My goal is to give every client a great waxing experience while helping you achieve smoother skin with less irritation and ingrown hairs. I love building connections with my clients and making everyone feel welcome!"
+			],
 			"signoff": "I can't wait to meet you!",
 			"imageAlt": "Estefania of Cherry Glow Studio sitting on the studio floor with a rotary phone, surrounded by waxing posters"
 		}
