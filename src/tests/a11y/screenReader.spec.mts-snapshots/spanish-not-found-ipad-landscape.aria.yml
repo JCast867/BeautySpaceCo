@@ -11,14 +11,10 @@
         - link "Nosotros":
           - /url: /es#about
   - link "Beauty Space Co":
+    - /url: /es
+  - link "English":
     - /url: /
-  - list:
-    - listitem:
-      - button "Síguenos en Instagram"
-    - listitem:
-      - button "Síguenos en TikTok"
-  - link "Reservar cita":
-    - /url: https://google.com
+  - group: Reservar cita
 - main:
   - region "Página equivocada. Lugar correcto.":
     - paragraph: /Vol\. 1 Núm\. \d+ Página no encontrada/
@@ -26,8 +22,7 @@
     - paragraph: Esta página no existe. Puede que el enlace esté desactualizado o mal escrito.
     - link "Volver al inicio":
       - /url: /es
-    - link "Reservar cita":
-      - /url: https://google.com
+    - group: Reservar cita
     - figure "Revisamos cada página.":
       - img "Las dos esteticistas detrás de Bare Skin Co y Cherry Glow Studio, leyendo juntas un periódico"
       - text: ""
@@ -43,4 +38,7 @@
     - listitem: Atendemos East y West Dundee
     - listitem: Depilación + cejas
     - listitem: Se habla español
+  - paragraph:
+    - link "English":
+      - /url: /
   - paragraph: /© \d+ Beauty Space Co/

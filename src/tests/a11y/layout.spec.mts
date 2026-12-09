@@ -6,6 +6,7 @@ import {
 	openPage,
 	sitePages,
 	statesFor,
+	waitForApp,
 } from "./pages.mts";
 
 /**
@@ -133,7 +134,7 @@ for (const sitePage of sitePages) {
 		test("still fits when the web fonts fail to load", async ({ page }) => {
 			await page.route(googleFonts, (route) => route.abort());
 			await page.goto(path);
-			await page.getByRole("contentinfo").waitFor();
+			await waitForApp(page);
 			expect(await page.evaluate(findCutOffText)).toEqual([]);
 			await page.setViewportSize({ width: 320, height: 640 });
 			expect(await page.evaluate(sidewaysScroll)).toBeLessThanOrEqual(0);

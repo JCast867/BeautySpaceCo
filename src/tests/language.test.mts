@@ -7,54 +7,8 @@ import { expect, test } from "vitest";
 import { DesktopLinks } from "../components/DesktopLinks.tsx";
 import { Header } from "../components/Header.tsx";
 import { MenuButton, MobileMenu } from "../components/MobileMenu.tsx";
-import { initializeLanguage } from "../locales/bootstrap.ts";
 import { useLanguage } from "../locales/language.ts";
 import { getNavigation } from "../locales/navigation.ts";
-
-type Redirect = {
-	state: unknown;
-	title: string;
-	url: string | URL | null | undefined;
-};
-
-type TestBrowser = NonNullable<Parameters<typeof initializeLanguage>[0]> & {
-	redirects: Redirect[];
-};
-
-function browser(
-	pathname: string,
-	language: string,
-	blocked = false,
-): TestBrowser {
-	const storage = new Map<string, string>();
-	const redirects: Redirect[] = [];
-	return {
-		location: { pathname, search: "?ref=test", hash: "#content" },
-		navigator: { language },
-		sessionStorage: {
-			getItem(key) {
-				if (blocked) {
-					throw new Error("Storage blocked");
-				}
-				return storage.get(key) ?? null;
-			},
-			setItem: (key, value) => {
-				storage.set(key, value);
-			},
-		},
-		history: {
-			state: { existing: true },
-			replaceState: (state, title, url) => {
-				redirects.push({
-					state: state as unknown,
-					title,
-					url,
-				});
-			},
-		},
-		redirects,
-	};
-}
 
 function render(path: string, element: ReactNode) {
 	return renderToStaticMarkup(
@@ -66,42 +20,8 @@ function LanguageProbe() {
 	return createElement("span", null, useLanguage());
 }
 
-test("Spanish browser redirect runs once and preserves URL details and history state", () => {
-	const environment = browser("/", "es-MX");
-	initializeLanguage(environment);
-	expect(environment.redirects).toEqual([
-		{
-			state: { existing: true },
-			title: "",
-			url: "/es?ref=test#content",
-		},
-	]);
-	// Removing /es and reloading in the same tab must leave English available.
-	initializeLanguage(environment);
-	expect(environment.redirects).toHaveLength(1);
-});
-
-for (const [path, language, blocked] of [
-	["/es", "en-US", false],
-	["/es/services", "es", false],
-	["/services", "es", false],
-	["/", "en-US", false],
-	["/", "es", true],
-] as const) {
-	test(`honors explicit URL ${path}, browser ${language}, blocked storage ${blocked}`, () => {
-		const environment = browser(path, language, blocked);
-		initializeLanguage(environment);
-		expect(environment.redirects).toEqual([]);
-	});
-}
-
-test("direct Spanish entry also prevents a later automatic English override", () => {
-	const environment = browser("/es", "es");
-	initializeLanguage(environment);
-	environment.location.pathname = "/";
-	initializeLanguage(environment);
-	expect(environment.redirects).toEqual([]);
-});
+// The redirect from / to /es lives in index.html's inline script, before
+// anything draws. src/tests/languageScript.test.mts covers it.
 
 for (const [path, expected] of [
 	["/es", "es"],
@@ -118,14 +38,26 @@ for (const [path, expected] of [
 	});
 }
 
-for (const [language, path, labels] of [
-	["en", "/", ["Home", "Services", "About"]],
-	["es", "/es", ["Inicio", "Servicios", "Nosotros"]],
+for (const [language, path, labels, other] of [
+	[
+		"en",
+		"/",
+		["Home", "Services", "About"],
+		{ href: "/es", name: "Español" },
+	],
+	[
+		"es",
+		"/es",
+		["Inicio", "Servicios", "Nosotros"],
+		{ href: "/", name: "English" },
+	],
 ] as const) {
 	const components: ReadonlyArray<
 		ComponentType<ComponentProps<typeof MobileMenu>>
 	> = [DesktopLinks, MobileMenu];
 	for (const Component of components) {
+		// The menu also leads to this page in the other language.
+		const extra = Component === MobileMenu ? [other] : [];
 		test(`${Component.name}: translated section links stay on ${path}`, () => {
 			const html = render(
 				path,
@@ -141,10 +73,17 @@ for (const [language, path, labels] of [
 					html.matchAll(/href="([^"]+)"/gu),
 					(match) => match[1],
 				),
-			).toEqual(["#", "#services", "#about"]);
+			).toEqual([
+				"#",
+				"#services",
+				"#about",
+				...extra.map(({ href }) => href),
+			]);
 			expect(html).not.toContain('aria-current="page"');
 			const text = html.replaceAll(/<[^>]*>/gu, "");
-			expect(text).toBe(labels.join(""));
+			expect(text).toBe(
+				[...labels, ...extra.map(({ name }) => name)].join(""),
+			);
 		});
 	}
 }
@@ -197,3 +136,20 @@ test("Spanish header translates navigation, social accessibility labels, and com
 	expect(html).toMatch(/>Reservar cita</u);
 	expect(html).not.toMatch(/&nbsp;now/u);
 });
+
+// The site's name in the header leads home in the page's own language.
+for (const [path, home] of [
+	["/", "/"],
+	["/bare-skin", "/"],
+	["/es", "/es"],
+	["/es/cherry-glow", "/es"],
+] as const) {
+	test(`header wordmark on ${path} leads to ${home}`, () => {
+		expect(render(path, createElement(Header))).toMatch(
+			new RegExp(
+				`<a\\b[^>]*href="${home}"[^>]*>Beauty Space Co</a>`,
+				"u",
+			),
+		);
+	});
+}

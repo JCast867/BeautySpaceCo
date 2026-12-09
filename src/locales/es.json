@@ -6,7 +6,8 @@
 		"bookShort": "Reservar",
 		"bookFull": "Reservar cita",
 		"mainLabel": "Navegación principal",
-		"mobileLabel": "Navegación móvil"
+		"mobileLabel": "Navegación móvil",
+		"languageName": "Español"
 	},
 	"mobileMenu": {
 		"button": {
@@ -17,6 +18,13 @@
 	"social": {
 		"followLabel": "Síguenos en {platform}",
 		"profileLabel": "{studio} en {platform}"
+	},
+	"booking": {
+		"studioLabel": "Reservar con {studio}"
+	},
+	"home": {
+		"metaTitle": "Beauty Space Co | Depilación y cejas en East Dundee, IL",
+		"metaDescription": "Bare Skin Co y Cherry Glow Studio comparten un espacio en East Dundee, IL: dos esteticistas con licencia ofrecen depilación con cera y cejas con cita previa."
 	},
 	"hero": {
 		"eyebrow": "Dos esteticistas / Un mismo espacio",
@@ -67,7 +75,7 @@
 		}
 	},
 	"waxer": {
-		"title": "{name} de {studio} | Beauty Space Co",
+		"metaDescription": "{studio} ofrece depilación con cera en East Dundee, Illinois. {name}, esteticista con licencia, atiende con cita previa.",
 		"role": "Esteticista con licencia",
 		"book": "Reservar con {name}",
 		"location": {
@@ -84,14 +92,16 @@
 				"Me encanta lo que hago y me enorgullece crear un ambiente cómodo y acogedor para mis clientes. Tanto si es tu primera depilación con cera como si llevas años depilándote, mi meta es que te sientas a gusto, en confianza y en buenas manos durante toda tu visita."
 			],
 			"signoff": "¡Me encantará formar parte de tu rutina de cuidado personal!",
-			"imageAlt": "Giselle de Bare Skin Co, sentada en un banco con un blazer café, sosteniendo una copa de martini con perlas de cera"
+			"imageAlt": "Giselle de Bare Skin Co, sentada en un banco con un blazer café, sosteniendo una copa de martini con perlas de cera",
+			"shareImageAlt": "Giselle de Bare Skin Co con un blazer café, sosteniendo una copa de martini con perlas de cera"
 		},
 		"cherryGlowStudio": {
 			"about": [
 				"Hola, soy Estefania, la esteticista detrás de Cherry Glow Studio. Me apasiona ayudarte a sentirte con confianza y a gusto en tu piel. Mi meta es darle a cada cliente una gran experiencia de depilación y ayudarte a lograr una piel más suave, con menos irritación y menos vellos encarnados. ¡Me encanta crear conexiones con mis clientes y hacer que cada persona se sienta bienvenida!"
 			],
 			"signoff": "¡Ya quiero conocerte!",
-			"imageAlt": "Estefania de Cherry Glow Studio sentada en el piso del estudio con un teléfono de disco, rodeada de carteles de depilación"
+			"imageAlt": "Estefania de Cherry Glow Studio sentada en el piso del estudio con un teléfono de disco, rodeada de carteles de depilación",
+			"shareImageAlt": "Estefania de Cherry Glow Studio hablando por un teléfono de disco"
 		}
 	},
 	"footer": {

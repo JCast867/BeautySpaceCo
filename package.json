@@ -5,7 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
-		"build": "tsc -b && vite build",
+		"build": "tsc -b && vite build && node scripts/prerender.mts",
 		"preview": "vite preview",
 		"typecheck": "tsc -b",
 		"lint": "oxlint",
@@ -32,18 +32,20 @@
 		"@types/react": "^19.3.3",
 		"@types/react-dom": "^19.3.0",
 		"@vitejs/plugin-react": "^6.3.1",
-		"eslint-plugin-better-tailwindcss": "^4.11.0",
+		"eslint-plugin-better-tailwindcss": "^4.12.0",
+		"mrmime": "^2.0.1",
 		"oxc-transform-react": "0.156.0",
-		"oxfmt": "^0.81.0",
-		"oxlint": "^1.96.0",
+		"oxfmt": "^0.82.0",
+		"oxlint": "^1.97.0",
 		"oxlint-tsgolint": "^7.0.2009",
+		"parse5": "^8.1.1",
 		"typescript": "~6.0.3",
-		"vite": "^8.4.1",
+		"vite": "^8.4.2",
 		"vitest": "^5.1.2"
 	},
 	"engines": {
 		"node": "^26.13.1",
-		"pnpm": "^12.26.0"
+		"pnpm": "^12.28.0"
 	},
-	"packageManager": "pnpm@12.26.0"
+	"packageManager": "pnpm@12.28.0"
 }

@@ -6,10 +6,11 @@ import { expect, test } from "vitest";
 
 import { readFileSync } from "node:fs";
 
-import { bookingLink } from "../config/site.ts";
+import { bookingLinks } from "../config/site.ts";
 import { homePaths } from "../locales/language.ts";
 import { Home } from "../pages/Home.tsx";
 import { NotFound } from "../pages/NotFound.tsx";
+import { htmlFileFor, htmlPages } from "../routes/htmlPages.ts";
 import { routes } from "../routes/routes.ts";
 
 /** The page component the site shows at an address. */
@@ -39,6 +40,7 @@ type Redirect = {
 	from: string;
 	to: string;
 	status: number;
+	force: boolean;
 };
 
 /** The [[redirects]] rules in netlify.toml, in the order Netlify tries them. */
@@ -54,72 +56,8 @@ function netlifyRedirects(): Redirect[] {
 			from: /^\s*from\s*=\s*"([^"]*)"/mu.exec(table)?.[1] ?? "",
 			to: /^\s*to\s*=\s*"([^"]*)"/mu.exec(table)?.[1] ?? "",
 			status: Number(/^\s*status\s*=\s*(\d+)/mu.exec(table)?.[1]),
+			force: /^\s*force\s*=\s*true\b/mu.test(table),
 		}));
-}
-
-type SitemapEntry = {
-	loc: string;
-	/** The page's address in each language, keyed by hreflang. */
-	alternates: Record<string, string>;
-};
-
-/** The <url> entries in public/sitemap.xml, in file order. */
-function sitemapEntries(): SitemapEntry[] {
-	const xml = readFileSync(
-		new URL("../../public/sitemap.xml", import.meta.url),
-		"utf8",
-	);
-	return Array.from(
-		xml.matchAll(/<url>(.*?)<\/url>/gsu),
-		([, entry = ""]) => ({
-			loc: /<loc>([^<]*)<\/loc>/u.exec(entry)?.[1] ?? "",
-			alternates: Object.fromEntries(
-				Array.from(
-					entry.matchAll(/hreflang="([^"]*)" href="([^"]*)"/gu),
-					([, language = "", href = ""]): [string, string] => [
-						language,
-						href,
-					],
-				),
-			),
-		}),
-	);
-}
-
-/** Sorts sitemap entries by address, so the file's order doesn't matter. */
-function byLoc(a: SitemapEntry, b: SitemapEntry) {
-	return a.loc.localeCompare(b.loc);
-}
-
-/**
- * The sitemap's full address, from the Sitemap line in public/robots.txt.
- * The site's own address lives there, so the sitemap has to match it.
- */
-function sitemapAddress() {
-	const robots = readFileSync(
-		new URL("../../public/robots.txt", import.meta.url),
-		"utf8",
-	);
-	const [, address = ""] = /^Sitemap:\s*(\S+)/mu.exec(robots) ?? [];
-	return new URL(address);
-}
-
-/** The English version of a page, like / for /es or /x for /es/x. */
-function englishPath(path: string) {
-	if (path === homePaths.es) {
-		return homePaths.en;
-	}
-	return path.startsWith(`${homePaths.es}/`)
-		? path.slice(homePaths.es.length)
-		: path;
-}
-
-/** The Spanish version of a page, like /es for / or /es/x for /x. */
-function spanishPath(path: string) {
-	const english = englishPath(path);
-	return english === homePaths.en
-		? homePaths.es
-		: `${homePaths.es}${english}`;
 }
 
 function render(path: string) {
@@ -135,12 +73,14 @@ function render(path: string) {
 /** Each link's address and the name a screen reader announces for it. */
 function links(html: string) {
 	return Array.from(
-		html.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gu),
-		([, href = "", inner = ""]) => ({
-			href,
-			name: inner
-				.replaceAll(/<span aria-hidden="true".*?<\/span>/gu, "")
-				.replaceAll(/<[^>]*>/gu, ""),
+		html.matchAll(/<a\b([^>]*)>(.*?)<\/a>/gu),
+		([, attributes = "", inner = ""]) => ({
+			href: /\bhref="([^"]*)"/u.exec(attributes)?.[1] ?? "",
+			name:
+				/\baria-label="([^"]*)"/u.exec(attributes)?.[1] ??
+				inner
+					.replaceAll(/<span aria-hidden="true".*?<\/span>/gu, "")
+					.replaceAll(/<[^>]*>/gu, ""),
 		}),
 	);
 }
@@ -172,9 +112,14 @@ test.each([
 		strip: ["Vol. 1 No. 404", "East Dundee, IL", "Page not found"],
 		first: "Wrong page.",
 		second: "Right place.",
+		book: "Book now",
 		links: [
 			{ href: "/", name: "Back to home" },
-			{ href: bookingLink, name: "Book now" },
+			{ href: bookingLinks.bareSkinCo, name: "Book with Bare Skin Co" },
+			{
+				href: bookingLinks.cherryGlowStudio,
+				name: "Book with Cherry Glow Studio",
+			},
 		],
 		alt: "The two estheticians behind Bare Skin Co and Cherry Glow Studio, reading a newspaper together",
 		caption: "We checked every page.",
@@ -184,16 +129,24 @@ test.each([
 		strip: ["Vol. 1 Núm. 404", "East Dundee, IL", "Página no encontrada"],
 		first: "Página equivocada.",
 		second: "Lugar correcto.",
+		book: "Reservar cita",
 		links: [
 			{ href: "/es", name: "Volver al inicio" },
-			{ href: bookingLink, name: "Reservar cita" },
+			{
+				href: bookingLinks.bareSkinCo,
+				name: "Reservar con Bare Skin Co",
+			},
+			{
+				href: bookingLinks.cherryGlowStudio,
+				name: "Reservar con Cherry Glow Studio",
+			},
 		],
 		alt: "Las dos esteticistas detrás de Bare Skin Co y Cherry Glow Studio, leyendo juntas un periódico",
 		caption: "Revisamos cada página.",
 	},
 ])(
 	"not-found page at $path is translated and keeps the way home in its language",
-	({ path, strip, first, second, links: expected, alt, caption }) => {
+	({ path, strip, first, second, book, links: expected, alt, caption }) => {
 		const html = render(path);
 		for (const part of strip) {
 			expect(html).toContain(`>${part}</span>`);
@@ -204,51 +157,84 @@ test.each([
 				"u",
 			),
 		);
+		// Home, then the card that books with either studio.
 		expect(links(html)).toEqual(expected);
+		expect(html).toMatch(
+			new RegExp(`<summary\\b[^>]*>${book}</summary>`, "u"),
+		);
 		expect(html).toContain(`alt="${alt}"`);
 		expect(html).toContain(`>${caption}</figcaption>`);
 	},
 );
 
-// Netlify only knows about files, so the app's pages and its redirect rules
-// have to agree. A page without a rule would load with a 404 status, and
-// search engines would never list it.
-test("netlify.toml loads every page with a 200 status and anything else with a 404", () => {
-	const rules = netlifyRedirects();
-	// / is index.html itself, so Netlify serves it without a rule.
-	const pages = pagePaths(routes).filter((path) => path !== "/");
+/** Sorts rules by address, where their order among themselves doesn't matter. */
+function byFrom(a: Redirect, b: Redirect) {
+	return a.from.localeCompare(b.from);
+}
+
+// The build writes a file for each page in src/routes/htmlPages.ts, so the
+// app's routes, that list and netlify.toml have to agree. A page without
+// its rule could load with the wrong status, or not at all.
+test("htmlPages.ts lists every page the app has", () => {
 	expect(
-		rules
+		htmlPages
 			.filter(({ status }) => status === 200)
-			.map(({ from }) => from)
+			.map(({ path }) => path)
 			.toSorted(),
-	).toEqual(pages.toSorted());
-	expect(rules.map(({ to }) => to)).toEqual(rules.map(() => "/index.html"));
-	// Netlify uses the first rule that matches, so the catch-all goes last.
-	expect(rules.at(-1)).toEqual({
-		from: "/*",
-		to: "/index.html",
-		status: 404,
-	});
+	).toEqual(pagePaths(routes).toSorted());
 });
 
-// Search engines find pages through the sitemap, so it has to list exactly
-// the app's pages, at their full production addresses, each with its English
-// and Spanish versions. A listed address without a page loads with a 404.
-test("sitemap.xml lists every page with its English and Spanish versions", () => {
-	const sitemap = sitemapAddress();
-	expect(sitemap.pathname).toBe("/sitemap.xml");
-	const address = (path: string) => new URL(path, sitemap.origin).href;
-	expect(sitemapEntries().toSorted(byLoc)).toEqual(
-		pagePaths(routes)
-			.map((path) => ({
-				loc: address(path),
-				alternates: {
-					en: address(englishPath(path)),
-					es: address(spanishPath(path)),
-					"x-default": address(englishPath(path)),
-				},
-			}))
-			.toSorted(byLoc),
+// / is index.html itself, so Netlify serves it without a rule.
+const pages = htmlPages.filter(
+	({ path, status }) => status === 200 && path !== "/",
+);
+const notFound = htmlPages.filter(({ status }) => status === 404);
+
+test("netlify.toml serves each page's own file and anything else a 404 in its language", () => {
+	const rules = netlifyRedirects();
+	const caseRules = rules.slice(0, 3);
+	const pageRules = rules.slice(3, 3 + pages.length);
+	const lastRules = rules.slice(3 + pages.length);
+
+	// Other casings of /es go to /es first, so the language never depends
+	// on letter case.
+	expect(caseRules).toEqual(
+		["ES", "Es", "eS"].map((prefix) => ({
+			from: `/${prefix}/*`,
+			to: "/es/:splat",
+			status: 301,
+			force: true,
+		})),
 	);
+	// Each page's own file, in any order, all before the 404 rules (/es/*
+	// also matches /es).
+	expect(pageRules.toSorted(byFrom)).toEqual(
+		pages
+			.map(({ path }) => ({
+				from: path,
+				to: `/${htmlFileFor(path)}`,
+				status: 200,
+				force: false,
+			}))
+			.toSorted(byFrom),
+	);
+	// The not-found pages' own addresses, then their files, which go to
+	// those addresses, then everything else, Spanish first: Netlify uses
+	// the first rule that matches.
+	expect(lastRules).toEqual([
+		...notFound.map(({ path }) => ({
+			from: path,
+			to: `/${htmlFileFor(path)}`,
+			status: 404,
+			force: true,
+		})),
+		...notFound.map(({ path }) => ({
+			from: `/${htmlFileFor(path)}`,
+			to: path,
+			status: 301,
+			force: true,
+		})),
+		{ from: "/es/*", to: "/es/404.html", status: 404, force: false },
+		{ from: "/*", to: "/404.html", status: 404, force: false },
+	]);
 });

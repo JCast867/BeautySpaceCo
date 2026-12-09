@@ -1,14 +1,40 @@
-// Replace with the booking website when it is ready.
-export const bookingLink = "https://google.com";
+// Nothing here imports anything, so Node can load this file on its own.
 
-// The studio's address, as printed on the newspaper in the photo shoot.
-// Confirm it's still current before the waxers' pages go live.
+/**
+ * Where the site lives. The canonical links, link previews, robots.txt,
+ * sitemap.xml and llms.txt all build their addresses from this, so moving
+ * to a custom domain is this one edit (plus the domain setting in Netlify).
+ */
+export const siteOrigin = "https://beautyspaceco.netlify.app";
+
+/** A page's full address on the live site, like https://…/es/bare-skin. */
+export function siteUrl(path: string) {
+	return new URL(path, siteOrigin).href;
+}
+
+/**
+ * Each studio's Square booking site. The site's front page is the booking
+ * page: Square's own /s/appointments link leads back to it.
+ */
+export const bookingLinks = {
+	bareSkinCo: "https://thebareskinco.square.site/",
+	cherryGlowStudio: "https://cherry-glow-studio.square.site/",
+};
+
+const street = "10 E Main St";
+const suite = "Suite 108A";
+const town = "East Dundee, IL 60118";
+
+// The studio's address, as listed on both Square sites (checked 2026-12-04).
 export const studioAddress = {
-	street: "10 E Main St",
-	town: "East Dundee, IL",
+	street,
+	suite,
+	town,
 	/** Opens the address in Google Maps, or in the maps app on a phone. */
-	directions:
-		"https://www.google.com/maps/search/?api=1&query=10+E+Main+St%2C+East+Dundee%2C+IL",
+	directions: `https://www.google.com/maps/search/?${new URLSearchParams({
+		api: "1",
+		query: `${street}, ${suite}, ${town}`,
+	}).toString()}`,
 };
 
 export const socialLinks = {

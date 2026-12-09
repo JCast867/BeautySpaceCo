@@ -2,6 +2,7 @@ import type { Ref } from "react";
 
 import { translations, useLanguage } from "../locales/language.ts";
 import type { Navigation } from "../locales/navigation.ts";
+import { LanguageLink } from "./LanguageLink.tsx";
 import type { Studio } from "./socials.ts";
 import { platforms } from "./socials.ts";
 
@@ -103,12 +104,27 @@ export function MobileMenu({
 				</ul>
 
 				{/*
+				 * This page in the other language. It rises with the links but
+				 * has no mask around it, which would clip its focus outline.
+				 */}
+				<p
+					style={{ transitionDelay: riseDelay(links.length) }}
+					className={`mt-8 ${rise}`}
+				>
+					<LanguageLink
+						onClick={onNavigate}
+						className="inline-block rounded-sm py-2 font-didone text-2xl underline decoration-espresso/35 decoration-1 underline-offset-8 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-espresso active:text-mocha"
+					/>
+				</p>
+
+				{/*
 				 * The same signature pair as the about section, each name over its
 				 * own profiles. There's room here, so no dropdown is needed. Like
-				 * there, a name wraps inside its column if the pair can't fit.
+				 * there, a name wraps inside its column if the pair can't fit. On a
+				 * waxer's own page it's only her studio.
 				 */}
 				<ul
-					style={{ transitionDelay: riseDelay(links.length) }}
+					style={{ transitionDelay: riseDelay(links.length + 1) }}
 					className={`mt-auto flex border-t border-espresso/10 pt-6 ${rise}`}
 				>
 					{studios.map(({ name, font, profiles }) => (

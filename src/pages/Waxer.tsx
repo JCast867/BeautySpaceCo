@@ -1,9 +1,9 @@
+import { PageMeta } from "../components/PageMeta.tsx";
 import { platforms } from "../components/socials.ts";
 import { StudioLocation } from "../components/StudioLocation.tsx";
 import type { WaxerKey } from "../config/waxers.ts";
-import { waxers } from "../config/waxers.ts";
+import { waxerPath, waxers } from "../config/waxers.ts";
 import { translations, useLanguage } from "../locales/language.ts";
-import { usePageTitle } from "./usePageTitle.ts";
 
 /** The classes that change with the page's color. */
 const looks = {
@@ -33,7 +33,8 @@ type WaxerProps = {
  * is hers alone.
  */
 export function Waxer({ waxer: key }: WaxerProps) {
-	const text = translations[useLanguage()];
+	const language = useLanguage();
+	const text = translations[language];
 	const page = text.waxer;
 	const copy = text.waxers[key];
 	const waxer = waxers[key];
@@ -44,10 +45,19 @@ export function Waxer({ waxer: key }: WaxerProps) {
 			.replace("{name}", waxer.name)
 			.replace("{studio}", waxer.studio);
 	}
-	usePageTitle(fill(page.title));
 
 	return (
 		<>
+			{/*
+			 * The tab shows her studio's name alone. Her own name is in the
+			 * description that search results show beneath it.
+			 */}
+			<PageMeta
+				title={waxer.studio}
+				description={fill(page.metaDescription)}
+				path={waxerPath(key, language)}
+				image={{ src: waxer.shareImage, alt: copy.shareImageAlt }}
+			/>
 			<section
 				aria-labelledby="waxer-heading"
 				className={`pt-10 pb-14 sm:pt-14 sm:pb-20 lg:pt-20 lg:pb-26 ${look.section}`}

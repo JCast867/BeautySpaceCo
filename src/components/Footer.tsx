@@ -1,13 +1,10 @@
 import { Link, useLocation } from "react-router";
 
-import { waxerAt, waxers } from "../config/waxers.ts";
+import { waxerAt } from "../config/waxers.ts";
 import { homePaths, translations, useLanguage } from "../locales/language.ts";
+import { LanguageLink } from "./LanguageLink.tsx";
+import { ProfileLinks } from "./ProfileLinks.tsx";
 import { SocialMenu } from "./SocialMenu.tsx";
-import { platforms } from "./socials.ts";
-
-// The year the site was opened in, for the copyright line. Read once here,
-// since a component has to draw the same way every time it renders.
-const year = String(new Date().getFullYear());
 
 /**
  * A light footer, as the waxers asked for: the site's name, its social
@@ -39,26 +36,11 @@ export function Footer() {
 				{waxer === undefined ? (
 					<SocialMenu placement="footer" className="mt-5 lg:mt-7" />
 				) : (
-					<ul className="mt-5 flex gap-1 lg:mt-7">
-						{platforms.map(({ key, label, icon: Icon }) => (
-							<li key={key}>
-								<a
-									href={waxers[waxer].profiles[key]}
-									target="_blank"
-									rel="noreferrer"
-									aria-label={text.social.profileLabel
-										.replace(
-											"{studio}",
-											waxers[waxer].studio,
-										)
-										.replace("{platform}", label)}
-									className="flex size-12 items-center justify-center rounded-full transition-colors duration-300 ease-glide hover:bg-espresso/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-espresso motion-reduce:transition-none"
-								>
-									<Icon />
-								</a>
-							</li>
-						))}
-					</ul>
+					<ProfileLinks
+						waxer={waxer}
+						look="footer"
+						className="mt-5 lg:mt-7"
+					/>
 				)}
 
 				<ul className="mt-4 flex flex-col items-center gap-2 text-xs font-medium tracking-[0.25em] text-espresso/75 uppercase lg:mt-6 lg:flex-row lg:gap-0">
@@ -76,10 +58,20 @@ export function Footer() {
 						</li>
 					))}
 				</ul>
+
+				{/* outside the details list, which is only the site's details */}
+				<p className="mt-6 lg:mt-8">
+					<LanguageLink className="rounded-sm py-2 font-didone text-lg underline decoration-espresso/35 decoration-1 underline-offset-8 transition-colors duration-300 ease-glide hover:decoration-espresso focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-espresso motion-reduce:transition-none" />
+				</p>
 			</div>
 
+			{/*
+			 * The year the site was built, fixed at build time: the page is
+			 * drawn ahead of time, and the browser has to draw the same text
+			 * when it takes over.
+			 */}
 			<p className="bg-espresso px-5 py-3.5 text-center text-[0.8125rem] tracking-[0.04em] text-primary/75">
-				{text.footer.copyright.replace("{year}", year)}
+				{text.footer.copyright.replace("{year}", __BUILD_YEAR__)}
 			</p>
 		</footer>
 	);

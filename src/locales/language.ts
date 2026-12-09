@@ -5,6 +5,9 @@ import es from "./es.json";
 
 export type Language = "en" | "es";
 
+/** English first: it's the site's default, at /. */
+export const languages: readonly Language[] = ["en", "es"];
+
 export function useLanguage(): Language {
 	return useMatch("/es/*") ? "es" : "en";
 }

@@ -9,9 +9,13 @@ import { Waxer } from "../pages/Waxer.tsx";
 
 /**
  * The same pages in both languages: English at /, Spanish under /es.
- * Netlify only knows about real files, so each page added here also needs
- * a rule in netlify.toml, and an entry in public/sitemap.xml so search
- * engines find it. src/tests/notFound.test.mts checks that all three match.
+ * The build writes each page as its own HTML file, so a page added here
+ * also needs an entry in src/routes/htmlPages.ts and a rule in
+ * netlify.toml; the sitemap is generated from that list.
+ * src/tests/notFound.test.mts checks that they agree.
+ *
+ * Never make a route lazy: a lazy route draws a placeholder while the
+ * browser takes over the written page, and that wouldn't match it.
  */
 const children: RouteObject[] = [
 	{ index: true, Component: Home },

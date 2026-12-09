@@ -301,8 +301,8 @@
 			}
 		},
 		{
-			// Build tooling and tests run in Node, not the browser
-			"files": ["*.config.ts", "src/tests/**/*.mts"],
+			// Build tooling, scripts and tests run in Node, not the browser
+			"files": ["*.config.ts", "scripts/**/*.mts", "src/tests/**/*.mts"],
 			"env": { "browser": false, "node": true },
 			"rules": {
 				"eslint/no-restricted-globals": "off",
