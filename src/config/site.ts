@@ -5,7 +5,7 @@
  * sitemap.xml and llms.txt all build their addresses from this, so moving
  * to a custom domain is this one edit (plus the domain setting in Netlify).
  */
-export const siteOrigin = "https://beautyspaceco.netlify.app";
+export const siteOrigin = "https://beautyspaceco.com";
 
 /** A page's full address on the live site, like https://…/es/bare-skin. */
 export function siteUrl(path: string) {
