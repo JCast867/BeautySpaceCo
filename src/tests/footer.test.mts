@@ -4,8 +4,17 @@ import { MemoryRouter } from "react-router";
 import { expect, test } from "vitest";
 
 import { Footer } from "../components/Footer.tsx";
-import { bookingLink } from "../config/site.ts";
+import { bookingLinks } from "../config/site.ts";
 import { waxers } from "../config/waxers.ts";
+
+/** The link to this page in the other language: where it leads, its language and its name. */
+function languageLink(html: string) {
+	const [, href, language, name] =
+		/<a href="([^"]+)" hrefLang="(\w+)" lang="\w+"[^>]*>([^<]+)<\/a>/iu.exec(
+			html,
+		) ?? [];
+	return { href, language, name };
+}
 
 function render(path: string) {
 	return renderToStaticMarkup(
@@ -21,6 +30,7 @@ test.each([
 	{
 		path: "/",
 		home: "/",
+		other: { href: "/es", language: "es", name: "Español" },
 		details: [
 			"Serving East &amp; West Dundee",
 			"Waxing + brows",
@@ -31,6 +41,7 @@ test.each([
 	{
 		path: "/es",
 		home: "/es",
+		other: { href: "/", language: "en", name: "English" },
 		details: [
 			"Atendemos East y West Dundee",
 			"Depilación + cejas",
@@ -40,7 +51,7 @@ test.each([
 	},
 ])(
 	"footer at $path translates its details and social labels and leads home",
-	({ path, home, details, instagram }) => {
+	({ path, home, other, details, instagram }) => {
 		const html = render(path);
 		expect(html).toMatch(/^<footer\b/u);
 		// The site's name leads back to the home page in the same language.
@@ -62,11 +73,15 @@ test.each([
 		expect(html).toContain('<li lang="es">');
 		expect(html).toContain(`aria-label="${instagram}"`);
 
+		// The same page in the other language, outside the details list.
+		expect(languageLink(html)).toEqual(other);
+
 		// Every page has its own booking button, so the footer doesn't.
-		expect(html).not.toContain(`href="${bookingLink}"`);
-		expect(html).toContain(
-			`>© ${String(new Date().getFullYear())} Beauty Space Co</p>`,
-		);
+		for (const link of Object.values(bookingLinks)) {
+			expect(html).not.toContain(`href="${link}"`);
+		}
+		// The year the site was built: the page is drawn ahead of time.
+		expect(html).toContain(`>© ${__BUILD_YEAR__} Beauty Space Co</p>`);
 	},
 );
 
@@ -76,6 +91,7 @@ test.each([
 		waxer: "bareSkinCo",
 		other: "cherryGlowStudio",
 		labels: ["Bare Skin Co on Instagram", "Bare Skin Co on TikTok"],
+		alternate: { href: "/es/bare-skin", language: "es", name: "Español" },
 	},
 	{
 		path: "/es/cherry-glow",
@@ -85,10 +101,11 @@ test.each([
 			"Cherry Glow Studio en Instagram",
 			"Cherry Glow Studio en TikTok",
 		],
+		alternate: { href: "/cherry-glow", language: "en", name: "English" },
 	},
 ] as const)(
 	"footer on $path links straight to her own profiles and leaves out the other studio",
-	({ path, waxer, other, labels }) => {
+	({ path, waxer, other, labels, alternate }) => {
 		const html = render(path);
 		const profiles = Array.from(
 			html.matchAll(
@@ -103,5 +120,7 @@ test.each([
 		// No menu to pick a studio from, and no sign of the other one.
 		expect(html).not.toMatch(/<button\b/u);
 		expect(html).not.toContain(waxers[other].studio);
+		// Her page in the other language, not the other language's home.
+		expect(languageLink(html)).toEqual(alternate);
 	},
 );

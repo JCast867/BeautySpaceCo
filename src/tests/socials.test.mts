@@ -7,6 +7,7 @@ import { expect, test } from "vitest";
 import { Footer } from "../components/Footer.tsx";
 import { Header } from "../components/Header.tsx";
 import { socialLinks } from "../config/site.ts";
+import { waxers } from "../config/waxers.ts";
 
 function render(path: string, component: () => ReactNode) {
 	return renderToStaticMarkup(
@@ -69,5 +70,29 @@ test.each([
 				new RegExp(`<div id="${controls}" inert=""`, "u"),
 			);
 		}
+	},
+);
+
+// Her page names only her studio, even in the header's closed menus: the
+// page's HTML is written ahead of time, hidden parts included.
+test.each([
+	{ path: "/bare-skin", own: "bareSkinCo", other: "cherryGlowStudio" },
+	{ path: "/es/cherry-glow", own: "cherryGlowStudio", other: "bareSkinCo" },
+] as const)(
+	"Header on $path links only her own profiles",
+	({ path, own, other }) => {
+		const html = render(path, Header);
+		const labels = Object.keys(profiles(html));
+		expect(labels.length).toBeGreaterThan(0);
+		for (const label of labels) {
+			expect(label.startsWith(waxers[own].studio)).toBe(true);
+		}
+		expect(Object.values(profiles(html))).not.toContain(
+			waxers[other].profiles.instagram,
+		);
+		expect(html).not.toContain(waxers[other].studio);
+		expect(html).not.toContain(waxers[other].name);
+		// Straight links, not the cards that name both studios.
+		expect(html).not.toMatch(/aria-label="(?:Follow us|Síguenos)/u);
 	},
 );

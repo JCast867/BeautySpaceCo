@@ -45,8 +45,13 @@ export function StudioLocation({ tone }: StudioLocationProps) {
 					>
 						{text.heading}
 					</h2>
-					<address className="mt-3 font-didone text-[clamp(2.25rem,4.2vw,3.375rem)]/[1.15] not-italic">
+					{/*
+					 * Street, suite and town each start a line: the street
+					 * and suite together don't fit the column at large type.
+					 */}
+					<address className="mt-3 font-didone text-[clamp(2.25rem,4.2vw,3.375rem)]/[1.15] text-balance not-italic">
 						<span className="block">{studioAddress.street}</span>
+						<span className="block">{studioAddress.suite}</span>
 						<span className="block">{studioAddress.town}</span>
 					</address>
 					<p className={`mt-4 text-[0.9375rem] ${look.soft}`}>

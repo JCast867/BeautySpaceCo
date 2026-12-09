@@ -12,8 +12,10 @@ for = "/assets/*"
 [headers.values]
 Cache-Control = "public, max-age=31536000, immutable"
 
-# Every response, including the files under /assets/. Cache-Control stays
-# in the rule above, so the two rules never set the same header.
+# Every file Netlify serves: the pages, the not-found pages and the files
+# under /assets/. Netlify adds custom headers only to the files it serves,
+# so its redirects, like /index to /, carry neither. Cache-Control stays in
+# the rule above, so the two rules never set the same header.
 [[headers]]
 for = "/*"
 
@@ -21,40 +23,99 @@ for = "/*"
 X-Content-Type-Options = "nosniff"
 X-Frame-Options = "DENY"
 
-# Netlify serves the files in dist, and the app draws every page from
-# index.html. Each page in src/routes/routes.ts needs a rule here so it
-# loads with a 200 status (/ is index.html itself, so it needs none).
-# src/tests/notFound.test.mts checks that the two lists match.
+# The build writes each page as its own HTML file (scripts/prerender.mts),
+# and these rules serve them. Netlify uses the first rule that matches, so
+# keep this order. src/tests/notFound.test.mts checks that the rules, the
+# app's pages and src/routes/htmlPages.ts agree.
+
+# /es in any other letter case: the rules below match case exactly, but the
+# app doesn't, so /ES/x would get the English 404 while the app drew the
+# Spanish one. Forced, so Netlify's case-blind file lookup can't answer
+# first.
+[[redirects]]
+from = "/ES/*"
+to = "/es/:splat"
+status = 301
+force = true
+
+[[redirects]]
+from = "/Es/*"
+to = "/es/:splat"
+status = 301
+force = true
+
+[[redirects]]
+from = "/eS/*"
+to = "/es/:splat"
+status = 301
+force = true
+
+# Each page's own file, with a 200 status. / is index.html itself, so it
+# needs no rule. The /es rule also comes before /es/* below, which matches
+# /es too, and settles /es, where es.html sits beside the es/ folder.
 [[redirects]]
 from = "/es"
-to = "/index.html"
+to = "/es.html"
 status = 200
 
 # Each waxer's own page, in both languages.
 [[redirects]]
 from = "/bare-skin"
-to = "/index.html"
+to = "/bare-skin.html"
 status = 200
 
 [[redirects]]
 from = "/es/bare-skin"
-to = "/index.html"
+to = "/es/bare-skin.html"
 status = 200
 
 [[redirects]]
 from = "/cherry-glow"
-to = "/index.html"
+to = "/cherry-glow.html"
 status = 200
 
 [[redirects]]
 from = "/es/cherry-glow"
-to = "/index.html"
+to = "/es/cherry-glow.html"
 status = 200
 
-# Any other address still loads the app, which shows its not-found page,
-# but with a 404 status so search engines drop it. Keep this rule last:
-# Netlify uses the first rule that matches.
+# The not-found pages' own addresses get a real 404 too. Forced, because
+# their files exist and would otherwise be served with a 200.
+[[redirects]]
+from = "/404"
+to = "/404.html"
+status = 404
+force = true
+
+[[redirects]]
+from = "/es/404"
+to = "/es/404.html"
+status = 404
+force = true
+
+# The not-found pages' files go to their addresses above. Forced, because
+# the files exist. They must come before /es/* and /*: at these two paths,
+# Netlify stops at those rules without trying any later one.
+[[redirects]]
+from = "/404.html"
+to = "/404"
+status = 301
+force = true
+
+[[redirects]]
+from = "/es/404.html"
+to = "/es/404"
+status = 301
+force = true
+
+# Any other address gets the not-found page in its language, with a 404
+# status so search engines drop it. Spanish first; the catch-all goes last.
+[[redirects]]
+from = "/es/*"
+to = "/es/404.html"
+status = 404
+
 [[redirects]]
 from = "/*"
-to = "/index.html"
+to = "/404.html"
 status = 404

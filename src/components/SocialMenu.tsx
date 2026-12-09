@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { translations, useLanguage } from "../locales/language.ts";
+import { card } from "./cards.ts";
 import { RisingFill } from "./RisingFill.tsx";
 import type { Platform } from "./socials.ts";
 import { platforms, studios } from "./socials.ts";
@@ -50,7 +51,9 @@ export function SocialMenu({ placement, className = "" }: SocialMenuProps) {
 		// Hoisted functions below don't see the null check, so keep a typed copy.
 		const root: HTMLUListElement = found;
 
-		function closeOnOutsidePress(event: PointerEvent) {
+		// Once it's a click: on a touch screen, a swipe that scrolls starts
+		// with the same touch as a tap, but never becomes a click.
+		function closeOnOutsidePress(event: MouseEvent) {
 			if (event.target instanceof Node && !root.contains(event.target)) {
 				setOpenPlatform(null);
 			}
@@ -72,11 +75,11 @@ export function SocialMenu({ placement, className = "" }: SocialMenuProps) {
 			}
 		}
 
-		document.addEventListener("pointerdown", closeOnOutsidePress);
+		document.addEventListener("click", closeOnOutsidePress);
 		document.addEventListener("keydown", closeOnEscape);
 		document.addEventListener("focusin", closeOnFocusAway);
 		return () => {
-			document.removeEventListener("pointerdown", closeOnOutsidePress);
+			document.removeEventListener("click", closeOnOutsidePress);
 			document.removeEventListener("keydown", closeOnEscape);
 			document.removeEventListener("focusin", closeOnFocusAway);
 		};
@@ -123,7 +126,7 @@ export function SocialMenu({ placement, className = "" }: SocialMenuProps) {
 						<div
 							id={cardId}
 							inert={!isOpen}
-							className={`absolute z-10 w-max max-w-[calc(100vw-1rem)] rounded-2xl border border-espresso/10 bg-primary px-5 py-1.5 text-espresso transition-[clip-path,opacity,visibility] motion-reduce:transition-none ${look.card} ${
+							className={`${card.shell} max-w-[calc(100vw-1rem)] transition-[clip-path,opacity,visibility] motion-reduce:transition-none ${look.card} ${
 								isOpen
 									? "visible opacity-100 duration-500 ease-glide [clip-path:inset(0_0_0_0)]"
 									: `invisible opacity-0 duration-200 ease-out ${look.folded}`
@@ -131,10 +134,7 @@ export function SocialMenu({ placement, className = "" }: SocialMenuProps) {
 						>
 							<ul>
 								{studios.map(({ name, font, profiles }) => (
-									<li
-										key={name}
-										className="border-espresso/10 not-first:border-t"
-									>
+									<li key={name} className={card.row}>
 										<a
 											href={profiles[key]}
 											target="_blank"
@@ -143,14 +143,14 @@ export function SocialMenu({ placement, className = "" }: SocialMenuProps) {
 											aria-label={text.profileLabel
 												.replace("{studio}", name)
 												.replace("{platform}", label)}
-											className="group/profile flex items-center justify-between gap-10 rounded-sm py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-espresso"
+											className={`${card.link} gap-10`}
 										>
 											<span
-												className={`text-[1.75rem] leading-none underline decoration-transparent decoration-1 underline-offset-8 transition-colors duration-300 ease-glide group-hover/profile:decoration-espresso motion-reduce:transition-none ${font}`}
+												className={`${card.name} ${font}`}
 											>
 												{name}
 											</span>
-											<span className="text-mocha transition-colors duration-300 ease-glide group-hover/profile:text-espresso motion-reduce:transition-none [&>svg]:size-4">
+											<span className={card.icon}>
 												<Icon />
 											</span>
 										</a>

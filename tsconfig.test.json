@@ -4,7 +4,7 @@
 		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
 		"types": ["node", "vite/client"]
 	},
-	"include": ["src/tests/**/*.mts"],
+	"include": ["src/tests/**/*.mts", "src/globals.d.ts"],
 	/* Reset the "exclude" inherited from tsconfig.app.json */
 	"exclude": []
 }

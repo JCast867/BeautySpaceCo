@@ -14,11 +14,15 @@
     - /url: /
   - list:
     - listitem:
-      - button "Follow us on Instagram"
+      - link "Cherry Glow Studio on Instagram":
+        - /url: https://www.instagram.com/cherryglow.studioo
     - listitem:
-      - button "Follow us on TikTok"
+      - link "Cherry Glow Studio on TikTok":
+        - /url: https://www.tiktok.com/@cherryy_glow_studio
+  - link "Español":
+    - /url: /es/cherry-glow
   - link "Book now":
-    - /url: https://google.com
+    - /url: https://cherry-glow-studio.square.site/
 - main:
   - region "Cherry Glow Studio":
     - heading "Cherry Glow Studio" [level=1]
@@ -28,7 +32,7 @@
     - paragraph: Estefania
     - paragraph: Licensed esthetician
     - link "Book with Estefania":
-      - /url: https://google.com
+      - /url: https://cherry-glow-studio.square.site/
     - list:
       - listitem:
         - link "Cherry Glow Studio on Instagram":
@@ -40,10 +44,10 @@
           - text: ""
   - region "Where to find me":
     - heading "Where to find me" [level=2]
-    - text: /\d+ E Main St East Dundee, IL/
+    - text: /\d+ E Main St Suite 108A East Dundee, IL \d+/
     - paragraph: By appointment only
     - link "Get directions":
-      - /url: https://www.google.com/maps/search/?api=1&query=10+E+Main+St%2C+East+Dundee%2C+IL
+      - /url: https://www.google.com/maps/search/?api=1&query=10+E+Main+St%2C+Suite+108A%2C+East+Dundee%2C+IL+60118
     - 'img "Map: Beauty Space Co is on Main Street in East Dundee, on the east side of the Fox River"'
 - contentinfo:
   - link "Beauty Space Co":
@@ -59,4 +63,7 @@
     - listitem: Serving East & West Dundee
     - listitem: Waxing + brows
     - listitem: Se habla español
+  - paragraph:
+    - link "Español":
+      - /url: /es/cherry-glow
   - paragraph: /© \d+ Beauty Space Co/

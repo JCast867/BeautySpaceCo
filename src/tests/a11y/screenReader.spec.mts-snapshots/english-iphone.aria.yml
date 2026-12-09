@@ -2,15 +2,13 @@
   - button "Open Menu"
   - link "Beauty Space Co":
     - /url: /
-  - link "Book":
-    - /url: https://google.com
+  - group: Book
 - main:
   - region "Smooth skin. Good energy.":
     - paragraph: Two estheticians / One shared space
     - heading "Smooth skin. Good energy." [level=1]
     - paragraph: Professional waxing services, brows & more — in a clean, comfortable, and welcoming space.
-    - link "Book now":
-      - /url: https://google.com
+    - group: Book now
   - region "Waxing + brows":
     - paragraph: Our services
     - heading "Waxing + brows" [level=2]
@@ -65,4 +63,7 @@
     - listitem: Serving East & West Dundee
     - listitem: Waxing + brows
     - listitem: Se habla español
+  - paragraph:
+    - link "Español":
+      - /url: /es
   - paragraph: /© \d+ Beauty Space Co/

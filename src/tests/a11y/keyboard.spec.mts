@@ -2,17 +2,15 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { openPage, sitePages } from "./pages.mts";
-
-/**
- * The key that moves focus to the next link or button. Safari's Tab only
- * visits form fields unless "Press Tab to highlight each item" is turned
- * on, so its keyboard users press Option+Tab instead, and WebKit here
- * behaves the same way.
- */
-function nextKey(browserName: string) {
-	return browserName === "webkit" ? "Alt+Tab" : "Tab";
-}
+import {
+	expectTrigger,
+	expectTriggers,
+	nextKey,
+	openPage,
+	sitePages,
+	pageStates,
+	waitForApp,
+} from "./pages.mts";
 
 /**
  * Presses Tab from the top of the page until focus comes back around,
@@ -34,11 +32,17 @@ async function tabThroughPage(page: Page, key: string) {
 				return null;
 			}
 			element.dataset["tabbed"] = "true";
+			// Checked at each stop, because moving on closes a card.
+			const opened =
+				document.querySelector(
+					"details[open], [aria-expanded='true']",
+				) !== null;
 			const bar = document.querySelector("header > div");
 			const barBottom = bar?.getBoundingClientRect().bottom ?? 0;
 			const style = getComputedStyle(element);
 			return {
 				element: element.outerHTML.slice(0, 120),
+				opened,
 				hasOutline:
 					style.outlineStyle !== "none" &&
 					style.outlineWidth !== "0px",
@@ -57,7 +61,7 @@ async function tabThroughPage(page: Page, key: string) {
 /** Lists the controls a keyboard user can see but Tab never landed on. */
 function findUnreached() {
 	const controls = document.querySelectorAll<HTMLElement>(
-		'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+		'a[href], button:not(:disabled), summary, input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
 	);
 	return [...controls]
 		.filter(
@@ -69,7 +73,7 @@ function findUnreached() {
 		.map((control) => control.outerHTML.slice(0, 120));
 }
 
-for (const { name, path, opensMenus } of sitePages) {
+for (const { name, path, kind } of sitePages) {
 	test.describe(name, () => {
 		test.beforeEach(async ({ page }) => {
 			await openPage(page, path);
@@ -87,7 +91,9 @@ for (const { name, path, opensMenus } of sitePages) {
 			expect(stops.length).toBeGreaterThan(0);
 			expect(await page.evaluate(findUnreached)).toEqual([]);
 			expect(page.url()).toBe(url);
+			expect(stops.filter((stop) => stop.opened)).toEqual([]);
 			await expect(page.locator('[aria-expanded="true"]')).toHaveCount(0);
+			await expect(page.locator("details[open]")).toHaveCount(0);
 		});
 
 		// WCAG 2.4.7 Focus Visible and 2.4.11 Focus Not Obscured: every stop
@@ -103,9 +109,71 @@ for (const { name, path, opensMenus } of sitePages) {
 			).toEqual([]);
 		});
 
-		// The header and footer are the same on every page, so the home
-		// pages are enough to test their menus.
-		if (opensMenus) {
+		// WCAG 3.1.2 Language of Parts and 2.1.1 Keyboard: the link to the
+		// other language loads this page in that language, from the keyboard.
+		test("the footer's language link opens this page in the other language", async ({
+			page,
+		}) => {
+			const link = page.getByRole("contentinfo").locator("a[hreflang]");
+			const target = await link.getAttribute("href");
+			const language = await link.getAttribute("hreflang");
+			await link.press("Enter");
+			await page.waitForURL((url) => url.pathname === target);
+			await waitForApp(page);
+			await expect(page.locator("html")).toHaveAttribute(
+				"lang",
+				String(language),
+			);
+		});
+
+		// Same criteria as the menus, for the cards that book with either
+		// studio. They're the browser's own <details>: Enter or Space opens
+		// one, Tab walks its two links in order, and Escape or tabbing away
+		// closes it.
+		if (kind !== "studio") {
+			test("the Book cards work with the keyboard", async ({
+				page,
+				browserName,
+			}) => {
+				// The header's and the page's, which show at every size.
+				await expect(page.locator("summary")).toHaveCount(2);
+				const summaries = await page.locator("summary").all();
+				for (const summary of summaries) {
+					await expect(summary).toBeVisible();
+				}
+
+				for (const summary of summaries) {
+					const card = summary.locator("xpath=..");
+					const links = card.getByRole("link");
+					for (const key of ["Enter", "Space"]) {
+						await summary.focus();
+						await page.keyboard.press(key);
+						await expect(card).toHaveAttribute("open", "");
+
+						await page.keyboard.press(nextKey(browserName));
+						await expect(links.nth(0)).toBeFocused();
+						await page.keyboard.press(nextKey(browserName));
+						await expect(links.nth(1)).toBeFocused();
+
+						await page.keyboard.press("Escape");
+						await expect(card).not.toHaveAttribute("open");
+						await expect(summary).toBeFocused();
+					}
+
+					// Tabbing past the last link closes the card.
+					await summary.focus();
+					await page.keyboard.press("Enter");
+					for (let press = 0; press < 3; press += 1) {
+						await page.keyboard.press(nextKey(browserName));
+					}
+					await expect(card).not.toHaveAttribute("open");
+				}
+			});
+		}
+
+		// The header and footer are the same on every page that has them, so
+		// the home pages are enough to test their social cards.
+		if (kind !== "not-found") {
 			// WCAG 2.1.1 Keyboard, 2.4.3 Focus Order and 4.1.2 Name, Role, Value:
 			// Enter opens the menu and says so, Tab stays in the menu instead of
 			// wandering into the page behind it, and Escape closes it and puts
@@ -114,11 +182,7 @@ for (const { name, path, opensMenus } of sitePages) {
 				page,
 				browserName,
 			}) => {
-				const button = page.locator('[aria-controls="mobile-menu"]');
-				test.skip(
-					!(await button.isVisible()),
-					"The menu button only shows on small screens.",
-				);
+				const button = await expectTrigger(page, pageStates.mobileMenu);
 				const menu = page.locator("#mobile-menu");
 
 				await button.focus();
@@ -153,7 +217,9 @@ for (const { name, path, opensMenus } of sitePages) {
 				await expect(button).toBeFocused();
 				await expect(menu).toBeHidden();
 			});
+		}
 
+		if (kind === "home") {
 			for (const { place, landmark } of [
 				{ place: "header", landmark: "banner" },
 				{ place: "footer", landmark: "contentinfo" },
@@ -170,9 +236,15 @@ for (const { name, path, opensMenus } of sitePages) {
 							'button[aria-controls]:not([aria-controls="mobile-menu"])',
 						)
 						.all();
-					test.skip(
-						!(await triggers[0]?.isVisible()),
-						"The header's social icons hide on small screens.",
+					// Instagram, then TikTok: both shown where this screen size shows
+					// them, and both hidden where it doesn't.
+					expect(triggers).toHaveLength(2);
+					await expectTriggers(
+						page,
+						place === "header"
+							? pageStates.headerSocialCard
+							: pageStates.footerSocialCard,
+						triggers,
 					);
 
 					for (const trigger of triggers) {

@@ -2,8 +2,8 @@ import heroSmall from "../assets/hero-768.webp";
 import heroMedium from "../assets/hero-1280.webp";
 import heroLarge from "../assets/hero-1920.webp";
 import heroExtraLarge from "../assets/hero-2560.webp";
-import { bookingLink } from "../config/site.ts";
 import { translations, useLanguage } from "../locales/language.ts";
+import { BookChooser } from "./BookChooser.tsx";
 
 export function Hero() {
 	const text = translations[useLanguage()].hero;
@@ -11,7 +11,7 @@ export function Hero() {
 	return (
 		<section
 			aria-labelledby="hero-heading"
-			className="relative isolate flex min-h-116 items-center overflow-hidden bg-espresso text-primary sm:min-h-128"
+			className="relative z-10 flex min-h-116 items-center bg-espresso text-primary sm:min-h-128"
 		>
 			<img
 				src={heroMedium}
@@ -43,10 +43,12 @@ export function Hero() {
 					<p className="mt-5 max-w-md text-base/relaxed text-primary/90 sm:text-lg/relaxed">
 						{text.description}
 					</p>
-					<a
-						href={bookingLink}
-						className="group/booking mt-7 inline-flex min-h-14 items-center justify-center gap-5 bg-primary px-9 py-4 text-sm font-semibold tracking-[0.2em] text-espresso uppercase transition-colors duration-200 ease-out hover:bg-white focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary active:bg-white motion-reduce:transition-none"
-					>
+					{/*
+					 * Opens a card with both studios. The section above stays
+					 * stacked over the next one, so the card can hang past
+					 * its bottom edge.
+					 */}
+					<BookChooser look="hero">
 						{text.book}
 						<span
 							aria-hidden="true"
@@ -54,7 +56,7 @@ export function Hero() {
 						>
 							&rarr;
 						</span>
-					</a>
+					</BookChooser>
 				</div>
 			</div>
 		</section>

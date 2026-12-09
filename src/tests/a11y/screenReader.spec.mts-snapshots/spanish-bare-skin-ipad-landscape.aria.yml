@@ -11,14 +11,11 @@
         - link "Nosotros":
           - /url: /es#about
   - link "Beauty Space Co":
-    - /url: /
-  - list:
-    - listitem:
-      - button "Síguenos en Instagram"
-    - listitem:
-      - button "Síguenos en TikTok"
+    - /url: /es
+  - link "English":
+    - /url: /bare-skin
   - link "Reservar cita":
-    - /url: https://google.com
+    - /url: https://thebareskinco.square.site/
 - main:
   - region "Bare Skin Co":
     - heading "Bare Skin Co" [level=1]
@@ -29,7 +26,7 @@
     - paragraph: Giselle
     - paragraph: Esteticista con licencia
     - link "Reservar con Giselle":
-      - /url: https://google.com
+      - /url: https://thebareskinco.square.site/
     - list:
       - listitem:
         - link "Bare Skin Co en Instagram":
@@ -41,10 +38,10 @@
           - text: ""
   - region "Dónde encontrarme":
     - heading "Dónde encontrarme" [level=2]
-    - text: /\d+ E Main St East Dundee, IL/
+    - text: /\d+ E Main St Suite 108A East Dundee, IL \d+/
     - paragraph: Solo con cita
     - link "Cómo llegar":
-      - /url: https://www.google.com/maps/search/?api=1&query=10+E+Main+St%2C+East+Dundee%2C+IL
+      - /url: https://www.google.com/maps/search/?api=1&query=10+E+Main+St%2C+Suite+108A%2C+East+Dundee%2C+IL+60118
     - 'img "Mapa: Beauty Space Co está en Main Street, en East Dundee, del lado este del río Fox"'
 - contentinfo:
   - link "Beauty Space Co":
@@ -60,4 +57,7 @@
     - listitem: Atendemos East y West Dundee
     - listitem: Depilación + cejas
     - listitem: Se habla español
+  - paragraph:
+    - link "English":
+      - /url: /bare-skin
   - paragraph: /© \d+ Beauty Space Co/

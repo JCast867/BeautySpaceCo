@@ -1,16 +1,14 @@
 - banner:
   - button "Abrir Menú"
   - link "Beauty Space Co":
-    - /url: /
-  - link "Reservar":
-    - /url: https://google.com
+    - /url: /es
+  - group: Reservar
 - main:
   - region "Piel suave. Buena energía.":
     - paragraph: Dos esteticistas / Un mismo espacio
     - heading "Piel suave. Buena energía." [level=1]
     - paragraph: Servicios profesionales de depilación con cera, cejas y más, en un espacio limpio, cómodo y acogedor.
-    - link "Reservar cita":
-      - /url: https://google.com
+    - group: Reservar cita
   - region "Depilación + cejas":
     - paragraph: Nuestros servicios
     - heading "Depilación + cejas" [level=2]
@@ -65,4 +63,7 @@
     - listitem: Atendemos East y West Dundee
     - listitem: Depilación + cejas
     - listitem: Se habla español
+  - paragraph:
+    - link "English":
+      - /url: /
   - paragraph: /© \d+ Beauty Space Co/

@@ -2,8 +2,7 @@
   - button "Open Menu"
   - link "Beauty Space Co":
     - /url: /
-  - link "Book now":
-    - /url: https://google.com
+  - group: Book now
 - main:
   - region "Wrong page. Right place.":
     - paragraph: /Vol\. 1 No\. \d+ East Dundee, IL Page not found/
@@ -11,8 +10,7 @@
     - paragraph: This page doesn't exist. The link may be out of date or mistyped.
     - link "Back to home":
       - /url: /
-    - link "Book now":
-      - /url: https://google.com
+    - group: Book now
     - figure "We checked every page.":
       - img "The two estheticians behind Bare Skin Co and Cherry Glow Studio, reading a newspaper together"
       - text: ""
@@ -28,4 +26,7 @@
     - listitem: Serving East & West Dundee
     - listitem: Waxing + brows
     - listitem: Se habla español
+  - paragraph:
+    - link "Español":
+      - /url: /es
   - paragraph: /© \d+ Beauty Space Co/

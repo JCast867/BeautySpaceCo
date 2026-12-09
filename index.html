@@ -2,7 +2,154 @@
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<!-- Each page's title, description, canonical and preview tags go here. -->
+		<!--app-head-->
+		<script>
+			// Runs before the page draws, after the page's own head tags, so
+			// it can read its canonical link.
+			// src/tests/languageScript.test.mts runs this script.
+			//
+			// It remembers a language choice. Only the language links lead
+			// from a page of this site to a page in the other language, so a
+			// page reached from one in the other language was reached through
+			// a language link, however the visitor opened it: a click, a key,
+			// a new tab, or the link's own menu in Chrome and Firefox (Safari's
+			// sends no referrer). That page's language is saved.
+			// The switch to /es this script makes itself isn't a choice. A
+			// browser that sends only the site's address as the referrer (a
+			// privacy setting) can make it miss or misread a choice.
+			//
+			// Only a visit to / from outside the site (a typed address, a
+			// bookmark, a search result) can switch it to /es: for a visitor
+			// whose saved choice is Spanish or, with none saved, whose browser
+			// prefers Spanish on the first page of a tab. Links within the
+			// site, reloads and Back never switch.
+			//
+			// The next page judges this one's language by its address, so a
+			// page that Netlify serves at a spelling of its address that reads
+			// as the other language, like /es%2Fbare-skin, takes its own
+			// address at once. The app tidies other spellings when it starts.
+			(() => {
+				const savedKey = "beauty-space-language";
+				const checkedKey = "beauty-space-language-checked";
+				const switchedKey = "beauty-space-language-switched";
+				const isLanguage = (value) => value === "en" || value === "es";
+				// Spanish pages are under /es, read as the app reads an
+				// address before it starts: escapes like %73 decoded, repeated
+				// slashes folded, and a page's file name, like /es.html or
+				// /es.html/, too.
+				const languageAt = (pathname) =>
+					/^\/es(?:\/|\.html\/*$|$)/i.test(
+						pathname
+							.replace(/%([\da-f]{2})/gi, (escape, hex) => {
+								const character = String.fromCharCode(
+									parseInt(hex, 16),
+								);
+								return /^[\w.~-]$/.test(character)
+									? character
+									: escape;
+							})
+							.replace(/\/{2,}/g, "/"),
+					)
+						? "es"
+						: "en";
+				try {
+					// A real page's canonical link names its own address. A
+					// not-found page has none, and keeps the address it was
+					// asked for. Its rel is a list of words in any case, as
+					// the build reads it.
+					const canonical = document.querySelector(
+						'head > link[rel~="canonical" i]',
+					);
+					if (canonical !== null) {
+						const own = new URL(canonical.href).pathname;
+						if (languageAt(own) !== languageAt(location.pathname)) {
+							history.replaceState(
+								history.state,
+								"",
+								own + location.search + location.hash,
+							);
+						}
+					}
+				} catch {}
+				try {
+					const entry =
+						performance.getEntriesByType?.("navigation")[0];
+					const isNewVisit =
+						entry === undefined || entry.type === "navigate";
+					const isFromSite = document.referrer.startsWith(
+						location.origin + "/",
+					);
+					const here = languageAt(location.pathname);
+					// The script's own switch arrives at /es from the very
+					// address it noted when it left.
+					let isOwnSwitch = false;
+					try {
+						isOwnSwitch =
+							here === "es" &&
+							sessionStorage.getItem(switchedKey) ===
+								document.referrer;
+						sessionStorage.removeItem(switchedKey);
+					} catch {}
+					if (
+						isNewVisit &&
+						isFromSite &&
+						!isOwnSwitch &&
+						languageAt(new URL(document.referrer).pathname) !== here
+					) {
+						try {
+							localStorage.setItem(savedKey, here);
+						} catch {}
+					}
+
+					let saved = null;
+					let isFirstPage = false;
+					try {
+						saved = localStorage.getItem(savedKey);
+					} catch {}
+					try {
+						isFirstPage =
+							sessionStorage.getItem(checkedKey) === null;
+						sessionStorage.setItem(checkedKey, "true");
+					} catch {}
+					const browser = String(navigator.language)
+						.split("-")[0]
+						.toLowerCase();
+					// The home page, also at // or /index.html, where
+					// Netlify serves it too.
+					const path = location.pathname.replace(/\/{2,}/g, "/");
+					const toSpanish =
+						(path === "/" || path === "/index.html") &&
+						isNewVisit &&
+						!isFromSite &&
+						(isLanguage(saved)
+							? saved === "es"
+							: isFirstPage && browser === "es");
+					if (toSpanish) {
+						// So that /es doesn't take this switch for a choice.
+						try {
+							sessionStorage.setItem(
+								switchedKey,
+								// As the referrer will read it, so an empty
+								// query's "?" is kept.
+								location.href.replace(/#.*$/s, ""),
+							);
+						} catch {}
+						// Hidden, so the English page never flashes first.
+						// Browsers stop reading this page as soon as the
+						// switch starts, so a visitor who stops the switch
+						// sees a blank page; reloading shows it in English.
+						document.documentElement.hidden = true;
+						location.replace(
+							"/es" + location.search + location.hash,
+						);
+					}
+				} catch {}
+			})();
+		</script>
 		<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="author" href="/humans.txt" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -10,11 +157,9 @@
 			href="https://fonts.googleapis.com/css2?family=Antic+Didone&family=Birthstone&family=Monsieur+La+Doulaise&display=swap"
 			rel="stylesheet"
 		/>
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title>BeautySpaceCo</title>
 	</head>
 	<body>
-		<div id="root"></div>
+		<div id="root"><!--app-html--></div>
 		<script type="module" src="/src/main.tsx"></script>
 	</body>
 </html>

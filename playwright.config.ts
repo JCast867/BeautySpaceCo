@@ -1,7 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const port = 4173;
-const baseURL = `http://localhost:${String(port)}`;
+// Set BASE_URL to a Netlify Deploy Preview's address to test it instead
+// of a local build.
+const deployPreview = process.env["BASE_URL"];
+const baseURL = deployPreview ?? `http://localhost:${String(port)}`;
 const isCI = process.env["CI"] !== undefined;
 
 // Accessibility audits run against the production build in a real browser,
@@ -9,6 +12,8 @@ const isCI = process.env["CI"] !== undefined;
 export default defineConfig({
 	testDir: "./src/tests/a11y",
 	testMatch: "*.spec.mts",
+	// Only the prerendered-html project below runs these.
+	testIgnore: "prerendered.spec.mts",
 	forbidOnly: isCI,
 	// The HTML report shows each failure with a screenshot. Open it with
 	// `pnpm exec playwright show-report`.
@@ -45,10 +50,24 @@ export default defineConfig({
 		// 1024px: where the about section splits into two columns, the
 		// tightest fit for the names beside the photo.
 		{ name: "ipad-landscape", use: { ...devices["iPad Mini landscape"] } },
+		// The pages as the build wrote them, with no JavaScript: what
+		// crawlers and link previews see, and what a visitor sees first.
+		{
+			name: "prerendered-html",
+			testMatch: "prerendered.spec.mts",
+			testIgnore: [],
+			use: { ...devices["Desktop Chrome"], javaScriptEnabled: false },
+		},
 	],
-	webServer: {
-		command: `vite build && vite preview --port ${String(port)} --strictPort`,
-		url: baseURL,
-		reuseExistingServer: !isCI,
-	},
+	// The full build, prerendering included, then a preview server that
+	// answers like Netlify (see scripts/netlifyPreview.mts). The build takes longer
+	// than Playwright's default minute.
+	...(deployPreview === undefined && {
+		webServer: {
+			command: `pnpm run build && vite preview --port ${String(port)} --strictPort`,
+			url: baseURL,
+			reuseExistingServer: !isCI,
+			timeout: 180_000,
+		},
+	}),
 });

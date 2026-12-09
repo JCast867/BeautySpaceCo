@@ -4,9 +4,8 @@ import photoSmall from "../assets/not-found-480.webp";
 import photoMedium from "../assets/not-found-720.webp";
 import photoLarge from "../assets/not-found-960.webp";
 import photoExtraLarge from "../assets/not-found-1440.webp";
-import { bookingLink } from "../config/site.ts";
+import { BookChooser } from "../components/BookChooser.tsx";
 import { homePaths, translations, useLanguage } from "../locales/language.ts";
-import { usePageTitle } from "./usePageTitle.ts";
 
 /**
  * Shown for any address the site has no page for. In the photo, from the
@@ -18,15 +17,19 @@ export function NotFound() {
 	const language = useLanguage();
 	const text = translations[language];
 	const page = text.notFound;
-	usePageTitle(`${page.status} | Beauty Space Co`);
 
 	return (
 		<section
 			aria-labelledby="not-found-heading"
 			className="flex bg-primary py-12 text-espresso sm:py-16 md:min-h-[calc(100svh-6rem)] lg:min-h-[calc(100svh-7rem)] lg:py-10"
 		>
+			<title>{`${page.status} | Beauty Space Co`}</title>
+			<meta name="description" content={page.description} />
+			{/* Not a page to list in search results, and it has no address of its own. */}
+			<meta name="robots" content="noindex" />
 			<div className="m-auto grid w-full max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-16 lg:px-16">
-				<div className="@container">
+				{/* stacked above the photo, so the Book card can open over it */}
+				<div className="@container relative z-10">
 					{/*
 					 * The strip across the top of their paper, which reads
 					 * "Vol. 1 No. 1". Where the column is too narrow for all
@@ -68,7 +71,7 @@ export function NotFound() {
 					 * points back and nudges that way, the mirror of the
 					 * hero's Book now.
 					 */}
-					<div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-5">
+					<div className="relative mt-9 flex w-fit flex-wrap items-center gap-x-8 gap-y-5">
 						<Link
 							to={homePaths[language]}
 							className="group/home inline-flex min-h-14 items-center justify-center gap-4 bg-espresso px-8 py-4 text-sm font-semibold tracking-[0.2em] text-primary uppercase transition-colors duration-200 ease-out hover:bg-mocha focus-visible:bg-mocha focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-espresso active:bg-mocha motion-reduce:transition-none"
@@ -81,12 +84,9 @@ export function NotFound() {
 							</span>
 							{page.home}
 						</Link>
-						<a
-							href={bookingLink}
-							className="rounded-sm py-2 font-didone text-lg underline decoration-espresso/35 decoration-1 underline-offset-8 transition-colors duration-300 ease-glide hover:decoration-espresso focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-espresso motion-reduce:transition-none"
-						>
+						<BookChooser look="inline">
 							{text.navigation.bookFull}
-						</a>
+						</BookChooser>
 					</div>
 				</div>
 

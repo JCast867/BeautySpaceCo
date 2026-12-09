@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useMatch } from "react-router";
 
-import { bookingLink } from "../config/site.ts";
+import { waxerAt, waxers } from "../config/waxers.ts";
 import { homePaths, translations, useLanguage } from "../locales/language.ts";
 import { getNavigation } from "../locales/navigation.ts";
+import { BookChooser } from "./BookChooser.tsx";
 import { DesktopLinks } from "./DesktopLinks.tsx";
+import { LanguageLink } from "./LanguageLink.tsx";
 import { MenuButton, MobileMenu } from "./MobileMenu.tsx";
+import { ProfileLinks } from "./ProfileLinks.tsx";
 import { RisingFill } from "./RisingFill.tsx";
 import { SocialMenu } from "./SocialMenu.tsx";
 import { studios } from "./socials.ts";
@@ -28,6 +31,10 @@ export function Header() {
 		setPrevLocation(location);
 		setIsMenuOpen(false);
 	}
+
+	// On a waxer's own page the header names only her studio, even in its
+	// closed menus: they're part of the page's HTML.
+	const waxer = waxerAt(location.pathname);
 
 	function closeMenu() {
 		setIsMenuOpen(false);
@@ -118,7 +125,7 @@ export function Header() {
 						 * the Book button off the screen.
 						 */}
 						<Link
-							to="/"
+							to={homePaths[language]}
 							onClick={closeMenu}
 							className={`rounded-sm text-center font-didone text-[clamp(1.125rem,5.6vw,1.375rem)] leading-none tracking-[0.02em] transition-[scale] duration-500 ease-glide focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-espresso motion-reduce:transition-none md:text-3xl lg:text-4xl ${
 								hasScrolled ? "md:scale-80" : ""
@@ -127,19 +134,43 @@ export function Header() {
 							Beauty Space Co
 						</Link>
 
+						{/*
+						 * The social icons wait for the widest screens: from
+						 * tablet width up to there, the language link takes
+						 * their room. The footer always has them.
+						 */}
 						<div className="flex items-center justify-end gap-2 lg:gap-4">
-							<SocialMenu
-								placement="header"
-								className="max-md:hidden"
-							/>
-							<BookLink />
+							{waxer === undefined ? (
+								<SocialMenu
+									placement="header"
+									className="max-xl:hidden"
+								/>
+							) : (
+								<ProfileLinks
+									waxer={waxer}
+									look="header"
+									className="max-xl:hidden"
+								/>
+							)}
+							<LanguageLink className="rounded-sm p-2 font-didone text-[1.0625rem] whitespace-nowrap underline decoration-transparent decoration-1 underline-offset-8 transition-colors duration-300 ease-glide hover:decoration-espresso focus-visible:outline-2 focus-visible:outline-espresso motion-reduce:transition-none max-md:hidden" />
+							{waxer === undefined ? (
+								<BookChooser look="header" onOpen={closeMenu}>
+									<BookLabel />
+								</BookChooser>
+							) : (
+								<BookLink href={waxers[waxer].booking} />
+							)}
 						</div>
 					</div>
 				</div>
 
 				<MobileMenu
 					links={links}
-					studios={studios}
+					studios={
+						waxer === undefined
+							? studios
+							: studios.filter((studio) => studio.waxer === waxer)
+					}
 					isOpen={isMenuOpen}
 					onNavigate={closeMenu}
 				/>
@@ -171,19 +202,28 @@ function useHasScrolled() {
  * Outlined at rest; on hover the fill rises up into it. The outline is an
  * inset ring rather than a border so the fill can cover it without a seam.
  * The pill has a fixed height, so its label never wraps; the wordmark
- * gives up room instead.
+ * gives up room instead. On a waxer's page it books with her directly; on
+ * the shared pages the same pill opens the two-studio card instead.
  */
-function BookLink() {
-	const language = useLanguage();
-	const text = translations[language];
+function BookLink({ href }: { href: string }) {
 	return (
 		<a
-			href={bookingLink}
+			href={href}
 			className="group/fill relative isolate flex h-9 items-center overflow-hidden rounded-full px-4 font-didone text-[0.9375rem] leading-none whitespace-nowrap inset-ring inset-ring-espresso transition-colors duration-500 ease-glide hover:text-primary focus-visible:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-espresso md:h-10 md:px-5 md:text-base"
 		>
 			<RisingFill />
-			<span className="sm:hidden">{text.navigation.bookShort}</span>
-			<span className="hidden sm:inline">{text.navigation.bookFull}</span>
+			<BookLabel />
 		</a>
+	);
+}
+
+/** "Book" on the narrowest phones, "Book now" from there up. */
+function BookLabel() {
+	const text = translations[useLanguage()].navigation;
+	return (
+		<>
+			<span className="sm:hidden">{text.bookShort}</span>
+			<span className="hidden sm:inline">{text.bookFull}</span>
+		</>
 	);
 }

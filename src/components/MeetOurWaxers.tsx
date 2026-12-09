@@ -2,6 +2,7 @@ import { Link } from "react-router";
 
 import { waxerKeys, waxerPath, waxers } from "../config/waxers.ts";
 import { translations, useLanguage } from "../locales/language.ts";
+import { ArrowIcon } from "./Icons.tsx";
 
 /**
  * Both waxers' photos, each linking to her own page. They stay side by side
@@ -71,18 +72,7 @@ export function MeetOurWaxers() {
 										<span className="underline decoration-espresso/35 decoration-1 underline-offset-6 transition-colors duration-300 ease-glide group-hover/meet:decoration-espresso group-focus-visible/meet:decoration-espresso motion-reduce:transition-none">
 											{text.link.replace("{name}", name)}
 										</span>
-										<svg
-											viewBox="0 0 16 16"
-											fill="none"
-											stroke="currentColor"
-											strokeWidth="1.25"
-											strokeLinecap="round"
-											strokeLinejoin="round"
-											aria-hidden="true"
-											className="size-3.5 shrink-0 transition-[translate] duration-300 ease-glide motion-safe:group-hover/meet:translate-x-1 motion-safe:group-focus-visible/meet:translate-x-1 motion-reduce:transition-none"
-										>
-											<path d="M1.5 8h12M10 4.5 13.5 8 10 11.5" />
-										</svg>
+										<ArrowIcon className="size-3.5 shrink-0 transition-[translate] duration-300 ease-glide motion-safe:group-hover/meet:translate-x-1 motion-safe:group-focus-visible/meet:translate-x-1 motion-reduce:transition-none" />
 									</span>
 								</Link>
 							</li>

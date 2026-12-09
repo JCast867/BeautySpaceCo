@@ -1,12 +1,16 @@
+import { matchPath } from "react-router";
+
 import bareSkinSmall from "../assets/bare-skin-480.webp";
 import bareSkinMedium from "../assets/bare-skin-720.webp";
 import bareSkinLarge from "../assets/bare-skin-960.webp";
 import cherryGlowSmall from "../assets/cherry-glow-480.webp";
 import cherryGlowMedium from "../assets/cherry-glow-720.webp";
 import cherryGlowLarge from "../assets/cherry-glow-960.webp";
+import shareBareSkin from "../assets/share-bare-skin.jpg";
+import shareCherryGlow from "../assets/share-cherry-glow.jpg";
 import type { Language } from "../locales/language.ts";
-import { homePaths } from "../locales/language.ts";
-import { bookingLink, socialLinks } from "./site.ts";
+import { homePaths, languages } from "../locales/language.ts";
+import { bookingLinks, socialLinks } from "./site.ts";
 
 export type WaxerKey = keyof typeof socialLinks;
 
@@ -26,14 +30,27 @@ type Waxer = {
 	tone: "cream" | "espresso";
 	/** Whether her photo gets the soft, faded brown frame. */
 	framed: boolean;
+	/** Her Square booking site. */
 	booking: string;
+	/** Her link-preview image, 1200 by 630 (scripts/shareImages.mts). */
+	shareImage: string;
 	profiles: (typeof socialLinks)[WaxerKey];
 };
 
 /**
- * Both estheticians. Their pages share one template, so another waxer only
- * needs an entry here, her copy in the locale files, and her page's rules
- * in netlify.toml and public/sitemap.xml.
+ * Both estheticians. Their pages share one template, so another waxer
+ * needs:
+ * - an entry here, and her key in `waxerKeys`;
+ * - her `socialLinks` entry in src/config/site.ts (her key comes from
+ *   there) and her `bookingLinks` entry;
+ * - her copy in the locale files;
+ * - her studio in llms.txt's summary, Studios and Booking lines in
+ *   src/prerender/siteFiles.ts, which name each studio;
+ * - a link-preview image (scripts/shareImages.mts);
+ * - her studio's script, if it's a new one: its family in index.html's
+ *   Google Fonts link and a `--font-*` token in src/index.css;
+ * - her page's rules in netlify.toml.
+ * The build writes her pages and lists them in the sitemap.
  */
 export const waxers: Record<WaxerKey, Waxer> = {
 	bareSkinCo: {
@@ -48,8 +65,8 @@ export const waxers: Record<WaxerKey, Waxer> = {
 		},
 		tone: "espresso",
 		framed: false,
-		// Replace with her own booking page when it is ready.
-		booking: bookingLink,
+		booking: bookingLinks.bareSkinCo,
+		shareImage: shareBareSkin,
 		profiles: socialLinks.bareSkinCo,
 	},
 	cherryGlowStudio: {
@@ -64,8 +81,8 @@ export const waxers: Record<WaxerKey, Waxer> = {
 		},
 		tone: "cream",
 		framed: true,
-		// Replace with her own booking page when it is ready.
-		booking: bookingLink,
+		booking: bookingLinks.cherryGlowStudio,
+		shareImage: shareCherryGlow,
 		profiles: socialLinks.cherryGlowStudio,
 	},
 };
@@ -76,8 +93,6 @@ export const waxerKeys: readonly WaxerKey[] = [
 	"cherryGlowStudio",
 ];
 
-const languages: readonly Language[] = ["en", "es"];
-
 /** Her page in a language: /cherry-glow in English, /es/cherry-glow in Spanish. */
 export function waxerPath(key: WaxerKey, language: Language) {
 	const home = homePaths[language];
@@ -86,9 +101,28 @@ export function waxerPath(key: WaxerKey, language: Language) {
 
 /** Whose page an address is, if it's one of the waxers' pages. */
 export function waxerAt(pathname: string): WaxerKey | undefined {
-	// The router ignores case and a trailing slash, so this does too.
-	const path = pathname.toLowerCase().replace(/(.)\/+$/u, "$1");
+	// Matched the way the router matches, so the two always agree: escapes
+	// like %2D read as the characters they stand for, a trailing slash is
+	// ignored, and so is case, but only for A to Z.
+	const path = decodePath(pathname);
 	return waxerKeys.find((key) =>
-		languages.some((language) => waxerPath(key, language) === path),
+		languages.some(
+			(language) => matchPath(waxerPath(key, language), path) !== null,
+		),
 	);
+}
+
+/** Decodes an address the way React Router does, one segment at a time. */
+function decodePath(pathname: string) {
+	try {
+		return pathname
+			.split("/")
+			.map((segment) =>
+				decodeURIComponent(segment).replaceAll("/", "%2F"),
+			)
+			.join("/");
+	} catch {
+		// A malformed escape: the router leaves the address as it is too.
+		return pathname;
+	}
 }
