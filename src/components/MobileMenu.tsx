@@ -88,7 +88,7 @@ export function MobileMenu({
 				aria-label={text.navigation.mobileLabel}
 				className="flex min-h-full flex-col px-5 pt-32 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-8"
 			>
-				<ul>
+				<ul role="list">
 					{links.map((link, index) => (
 						<li key={link.label} className="overflow-hidden">
 							<a
@@ -124,6 +124,7 @@ export function MobileMenu({
 				 * waxer's own page it's only her studio.
 				 */}
 				<ul
+					role="list"
 					style={{ transitionDelay: riseDelay(links.length + 1) }}
 					className={`mt-auto flex border-t border-espresso/10 pt-6 ${rise}`}
 				>
@@ -137,7 +138,7 @@ export function MobileMenu({
 							>
 								{name}
 							</p>
-							<ul className="mt-2 -ml-2.5 flex">
+							<ul role="list" className="mt-2 -ml-2.5 flex">
 								{platforms.map(({ key, label, icon: Icon }) => (
 									<li key={key}>
 										<a

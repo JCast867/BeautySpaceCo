@@ -74,8 +74,7 @@
   - list:
     - listitem: Atendemos East y West Dundee
     - listitem: Depilación + cejas
-    - listitem: Se habla español
-  - paragraph:
-    - link "English":
-      - /url: /
+    - listitem:
+      - link "We speak English":
+        - /url: /
   - paragraph: /© \d+ Beauty Space Co/

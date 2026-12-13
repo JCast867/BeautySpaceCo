@@ -27,7 +27,10 @@ export function MeetOurWaxers() {
 					{text.heading}
 				</h2>
 
-				<ul className="mx-auto mt-8 grid max-w-230 grid-cols-2 sm:mt-12 lg:mt-14">
+				<ul
+					role="list"
+					className="mx-auto mt-8 grid max-w-230 grid-cols-2 sm:mt-12 lg:mt-14"
+				>
 					{waxerKeys.map((key) => {
 						const { name, studio, font, photo } = waxers[key];
 						return (

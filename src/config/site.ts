@@ -7,6 +7,14 @@
  */
 export const siteOrigin = "https://beautyspaceco.com";
 
+/**
+ * The site's address on Netlify, which serves the same pages, and whose
+ * deploy previews live at deploy-preview-1--beautyspaceco.netlify.app. No
+ * link may use it: the visit would arrive from another site, without the
+ * page address the language script reads.
+ */
+export const netlifyHost = "beautyspaceco.netlify.app";
+
 /** A page's full address on the live site, like https://…/es/bare-skin. */
 export function siteUrl(path: string) {
 	return new URL(path, siteOrigin).href;
@@ -47,3 +55,23 @@ export const socialLinks = {
 		tiktok: "https://www.tiktok.com/@cherryy_glow_studio",
 	},
 };
+
+/**
+ * Each studio's name and her waxer's. Her page shows them, and the checks
+ * read them: a studio's page never says the other studio's or waxer's
+ * name, and wherever both studios appear, Bare Skin Co comes first. A
+ * short form names a studio as surely as its full name, so the checks
+ * catch it too. "Bare Skin" can't be one: on a waxing site it's everyday
+ * copy.
+ */
+export const studioNames = {
+	bareSkinCo: { studio: "Bare Skin Co", shortForms: [], waxer: "Giselle" },
+	cherryGlowStudio: {
+		studio: "Cherry Glow Studio",
+		shortForms: ["Cherry Glow"],
+		waxer: "Estefania",
+	},
+} satisfies Record<
+	keyof typeof socialLinks,
+	{ studio: string; shortForms: readonly string[]; waxer: string }
+>;

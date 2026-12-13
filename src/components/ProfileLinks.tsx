@@ -7,13 +7,14 @@ import { platforms } from "./socials.ts";
 const looks = {
 	header: {
 		link: "group/fill relative isolate flex size-10 items-center justify-center overflow-hidden rounded-full transition-colors duration-500 ease-glide hover:text-primary focus-visible:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-espresso motion-reduce:transition-none",
-		hasFill: true,
+		fill: "espresso",
 	},
+	// Cream over the footer's darkened photo, like the shared pages' icons.
 	footer: {
-		link: "flex size-12 items-center justify-center rounded-full transition-colors duration-300 ease-glide hover:bg-espresso/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-espresso motion-reduce:transition-none",
-		hasFill: false,
+		link: "group/fill relative isolate flex size-12 items-center justify-center overflow-hidden rounded-full text-primary transition-colors duration-500 ease-glide hover:text-espresso focus-visible:text-espresso focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none",
+		fill: "primary",
 	},
-};
+} as const;
 
 type ProfileLinksProps = {
 	waxer: WaxerKey;
@@ -34,10 +35,10 @@ export function ProfileLinks({
 }: ProfileLinksProps) {
 	const text = translations[useLanguage()].social;
 	const { studio, profiles } = waxers[waxer];
-	const { link, hasFill } = looks[look];
+	const { link, fill } = looks[look];
 
 	return (
-		<ul className={`flex items-center gap-1 ${className}`}>
+		<ul role="list" className={`flex items-center gap-1 ${className}`}>
 			{platforms.map(({ key, label, icon: Icon }) => (
 				<li key={key}>
 					<a
@@ -49,7 +50,7 @@ export function ProfileLinks({
 							.replace("{platform}", label)}
 						className={link}
 					>
-						{hasFill && <RisingFill />}
+						<RisingFill tone={fill} />
 						<Icon />
 					</a>
 				</li>

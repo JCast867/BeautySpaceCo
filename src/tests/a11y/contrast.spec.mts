@@ -86,6 +86,23 @@ for (const { name, path } of sitePages) {
 		// them instead: hide the text, photograph what's behind it, and
 		// check the text color against every pixel, darkest to lightest.
 		test("text over photos has enough contrast", async ({ page }) => {
+			// Every photo loaded and decoded first, lazy ones too, so the
+			// text is measured against the photo, not the color shown while
+			// it loads. A photo that fails to load leaves only that color,
+			// so the test fails rather than measure against it.
+			const undecoded = await page.evaluate(async () => {
+				const images = [...document.images];
+				for (const image of images) {
+					image.loading = "eager";
+				}
+				const decoded = await Promise.allSettled(
+					images.map(async (image) => image.decode()),
+				);
+				return images
+					.filter((_, at) => decoded[at]?.status === "rejected")
+					.map((image) => image.currentSrc || image.src);
+			});
+			expect(undecoded, "photos that didn't load").toEqual([]);
 			const { incomplete } = await new AxeBuilder({ page })
 				.withRules(["color-contrast"])
 				.analyze();

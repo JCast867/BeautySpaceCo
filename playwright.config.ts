@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { infrastructureErrors } from "./scripts/retryReporter.mts";
+
 const port = 4173;
 // Set BASE_URL to a Netlify Deploy Preview's address to test it instead
 // of a local build.
@@ -15,9 +17,23 @@ export default defineConfig({
 	// Only the prerendered-html project below runs these.
 	testIgnore: "prerendered.spec.mts",
 	forbidOnly: isCI,
+	// Retry once only for failures the machine causes (see
+	// scripts/retryReporter.mts): the network dropping or the computer
+	// sleeping mid-test, or a browser context too slow to close. A test that
+	// passes on its retry is still listed as flaky, and one whose retried
+	// attempt also failed a check fails the run. Retries wait behind the
+	// tests that haven't run yet.
+	retries: [{ count: 1, condition: infrastructureErrors }],
+	retryStrategy: "deferred",
 	// The HTML report shows each failure with a screenshot. Open it with
 	// `pnpm exec playwright show-report`.
-	reporter: isCI ? "list" : [["list"], ["html", { open: "never" }]],
+	reporter: isCI
+		? [["list"], ["./scripts/retryReporter.mts"]]
+		: [
+				["list"],
+				["html", { open: "never" }],
+				["./scripts/retryReporter.mts"],
+			],
 	use: {
 		baseURL,
 		locale: "en-US",

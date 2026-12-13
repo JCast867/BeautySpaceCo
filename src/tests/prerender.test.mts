@@ -1,3 +1,10 @@
+import {
+	defaultTreeAdapter,
+	html as parse5Html,
+	parse,
+	parseFragment,
+} from "parse5";
+import type { DefaultTreeAdapterTypes } from "parse5";
 import { createElement, StrictMode } from "react";
 import { prerender } from "react-dom/static";
 import { createMemoryRouter } from "react-router";
@@ -10,10 +17,13 @@ import { siteOrigin, siteUrl } from "../config/site.ts";
 import { prerenderPages, renderPage } from "../entryServer.tsx";
 import {
 	checkHtmlPage,
+	classParts,
 	fillTemplate,
+	isBlock,
 	linkedPaths,
 	splitRender,
 } from "../prerender/html.ts";
+import type { Reading } from "../prerender/html.ts";
 import type { HtmlPage } from "../routes/htmlPages.ts";
 import { htmlPageAt, htmlPages } from "../routes/htmlPages.ts";
 import { routes } from "../routes/routes.ts";
@@ -76,6 +86,81 @@ test("the build writes the eight pages, and each passes its checks", async () =>
 		"es/cherry-glow.html",
 		"es/404.html",
 	]);
+});
+
+/**
+ * A page's lists, as many as there are, and each one that doesn't say
+ * role="list", by its classes: each <ul>, <ol> and <menu>, the lists
+ * whose bullets Tailwind's reset takes off. The page is read as it's built with
+ * scripts off and on, as the build's checks read it: with scripts off, a
+ * <noscript>'s lists are lists too. A list both readings find is counted
+ * once, by where it starts in the HTML.
+ */
+function listsIn(html: string) {
+	const lists = new Map<number | undefined, string | undefined>();
+	const visit = (node: DefaultTreeAdapterTypes.ParentNode) => {
+		for (const child of node.childNodes) {
+			if (defaultTreeAdapter.isElementNode(child)) {
+				const attribute = (name: string) =>
+					child.attrs.find((candidate) => candidate.name === name)
+						?.value;
+				if (
+					child.namespaceURI === parse5Html.NS.HTML &&
+					["menu", "ol", "ul"].includes(child.tagName)
+				) {
+					lists.set(
+						child.sourceCodeLocation?.startOffset,
+						attribute("role") === "list"
+							? undefined
+							: `<${child.tagName} class="${attribute("class") ?? ""}">`,
+					);
+				}
+				visit(child);
+			}
+		}
+	};
+	for (const scriptingEnabled of [false, true]) {
+		visit(parse(html, { scriptingEnabled, sourceCodeLocationInfo: true }));
+	}
+	return {
+		total: lists.size,
+		unmarked: [...lists.values()].filter((list) => list !== undefined),
+	};
+}
+
+// Tailwind's reset takes the bullets off every list, and WebKit then tells
+// VoiceOver a list without bullets is only a group, unless it says
+// role="list". Hidden menus are in the HTML too, so every list is here.
+test("every list on every page says it's a list", async () => {
+	const found = (await prerenderPages(template)).map(({ file, html }) => ({
+		file,
+		lists: listsIn(html),
+	}));
+	expect(
+		found.flatMap(({ file, lists }) =>
+			lists.unmarked.map((list) => `${file}: ${list}`),
+		),
+	).toEqual([]);
+	expect(found.map(({ lists }) => lists.total)).not.toContain(0);
+});
+
+// A list that only shows with JavaScript off is a list all the same, and
+// one that shows either way is counted once. A <menu> is a list too.
+test("a list in a <noscript> or a <menu> is read as a list too", async () => {
+	const page = pageAt("/");
+	const html = fillTemplate(template, page, await renderPage(page));
+	const withFallback = html.replace(
+		"</footer>",
+		'<ul class="plain"><li>Waxing</li></ul><noscript><ul class="fallback"><li>Book online</li></ul></noscript><menu class="tools"><li>Share</li></menu></footer>',
+	);
+	expect(listsIn(withFallback)).toEqual({
+		total: listsIn(html).total + 3,
+		unmarked: [
+			'<ul class="plain">',
+			'<ul class="fallback">',
+			'<menu class="tools">',
+		],
+	});
 });
 
 test.each([
@@ -256,6 +341,11 @@ test("the page check catches what would break a page", async () => {
 	).toContain("has 0 module scripts, not 1");
 });
 
+/** The problem with a <meta name="referrer"> browsers ignore. */
+function ignored(content: string) {
+	return `has a <meta name="referrer"> that browsers ignore: "${content}"`;
+}
+
 // Only the language links may lead to the other language: the language
 // script takes a visit from there for the visitor's choice.
 test("a link to the other language that isn't a language link fails the check", async () => {
@@ -281,6 +371,9 @@ test("a link to the other language that isn't a language link fails the check", 
 		// hreflang alone only describes where a link leads.
 		'<a href="/es" hrefLang="es">View services in Spanish</a>',
 		'<map name="m"><area href="/es" alt="x"></map>',
+		// LanguageLink draws an <a>, so only an <a> with its marks is one.
+		'<map name="m"><area href="/es" alt="x" hreflang="es" data-language-link=""></map>',
+		'<svg><a href="/es" hreflang="es" data-language-link=""><text>x</text></a></svg>',
 	]) {
 		expect(
 			checkHtmlPage(html.replace("</footer>", `${link}</footer>`), page),
@@ -330,6 +423,583 @@ test("a link to the other language that isn't a language link fails the check", 
 			page,
 		),
 	).toEqual([]);
+	// A file in Spanish, like a consent form, or a download, opens no page,
+	// so it runs no language script.
+	for (const link of [
+		'<a href="/es/consentimiento.pdf">Consentimiento</a>',
+		'<a href="/es" download>Download</a>',
+	]) {
+		expect(
+			checkHtmlPage(html.replace("</footer>", `${link}</footer>`), page),
+		).toEqual([]);
+	}
+	// Every link to a page of the site must send the referrer the script
+	// reads, in either language: without it, a link home looks like a
+	// visit from outside, where a saved Spanish choice applies, and with
+	// the origin alone, any page looks like the English home page.
+	for (const link of [
+		'<a href="/es" hrefLang="es" data-language-link="" rel="noreferrer">Español</a>',
+		'<a href="/es" hrefLang="es" data-language-link="" referrerpolicy="origin">Español</a>',
+	]) {
+		expect(
+			checkHtmlPage(html.replace("</footer>", `${link}</footer>`), page),
+		).toEqual([
+			"links /es without sending its own address, which the language script reads to tell where a visit came from",
+		]);
+	}
+	expect(
+		checkHtmlPage(
+			html.replace(
+				"</footer>",
+				'<a href="/" rel="noreferrer">Home</a></footer>',
+			),
+			page,
+		),
+	).toEqual([
+		"links / without sending its own address, which the language script reads to tell where a visit came from",
+	]);
+	const spanish = pageAt("/es");
+	const spanishHtml = fillTemplate(
+		template,
+		spanish,
+		await renderPage(spanish),
+	);
+	expect(
+		checkHtmlPage(
+			spanishHtml.replace(
+				"</footer>",
+				'<a href="/es/bare-skin" referrerpolicy="Strict-Origin">x</a></footer>',
+			),
+			spanish,
+		),
+	).toEqual([
+		"links /es/bare-skin without sending its own address, which the language script reads to tell where a visit came from",
+	]);
+	// Links that open no page of the site, or that keep the address, pass.
+	for (const link of [
+		'<a href="/es" hrefLang="es" data-language-link="" rel="noopener" referrerpolicy="same-origin">Español</a>',
+		'<a href="#services" rel="noreferrer">Services</a>',
+		// No page is ever in a frame, so _top and _parent are this page.
+		'<a href="#services" target="_top" rel="noreferrer">Services</a>',
+		'<a href="#services" target="_Parent" rel="noreferrer">Services</a>',
+		'<a href="https://example.com/" rel="noreferrer">Elsewhere</a>',
+		'<a href="/es/consentimiento.pdf" rel="noreferrer">PDF</a>',
+		'<a href="/" referrerpolicy="unknown-policy">Home</a>',
+	]) {
+		expect(
+			checkHtmlPage(html.replace("</footer>", `${link}</footer>`), page),
+		).toEqual([]);
+	}
+	// An SVG link downloads only in some browsers; WebKit opens its page.
+	expect(
+		checkHtmlPage(
+			html.replace(
+				"</footer>",
+				'<svg><a href="/es" download=""><text>x</text></a></svg></footer>',
+			),
+			page,
+		),
+	).toEqual([
+		"links /es, in the other language, without being a language link",
+	]);
+	// The page's own policy is its last <meta name="referrer"> with one
+	// policy browsers know: an empty one or a list after it changes nothing.
+	const policies = (...contents: string[]) =>
+		checkHtmlPage(
+			html.replace(
+				"<!--/app-head-->",
+				`${contents.map((content) => `<meta name="referrer" content="${content}">`).join("")}<!--/app-head-->`,
+			),
+			page,
+		);
+	const dropsAddress =
+		"has a referrer policy that drops the page's address, so the language script can't save a choice";
+	expect(policies("no-referrer")).toEqual([dropsAddress]);
+	expect(policies("Never")).toEqual([dropsAddress]);
+	expect(policies("Same-Origin")).toEqual([]);
+	// Browsers match a policy exactly: spaces or a list make it no policy,
+	// so the one before it stays in effect.
+	expect(policies("no-referrer", " same-origin ")).toEqual([
+		ignored(" same-origin "),
+		dropsAddress,
+	]);
+	expect(policies("same-origin, no-referrer")).toEqual([
+		ignored("same-origin, no-referrer"),
+	]);
+	// A policy in effect while the language script runs counts, even if
+	// another follows it.
+	expect(policies("origin", "same-origin")).toEqual([dropsAddress]);
+	// Another address of this site redirects, and drops the referrer's path.
+	const host = new URL(siteOrigin).hostname;
+	for (const alias of [
+		`https://www.${host}/es`,
+		`http://${host}/es`,
+		"https://beautyspaceco.netlify.app/es",
+		"https://deploy-preview-1--beautyspaceco.netlify.app/es",
+		// The same names written in full, with the dot that ends them.
+		`https://${host}./es`,
+		`https://www.${host}./es`,
+		"https://beautyspaceco.netlify.app./es",
+	]) {
+		expect(
+			checkHtmlPage(
+				html.replace(
+					"</footer>",
+					`<a href="${alias}" hrefLang="es" data-language-link="">Español</a></footer>`,
+				),
+				page,
+			),
+		).toEqual([
+			`links ${alias}, another address of this site, where the visit arrives without this page's address: link the path itself`,
+		]);
+	}
+	// An empty href is this page, and a jump into a new window, or one it
+	// names, opens it.
+	for (const link of [
+		'<a href="" rel="noreferrer">Again</a>',
+		'<a href="#top" target="_blank" rel="noreferrer">Top</a>',
+		'<a href="#top" target="top" rel="noreferrer">Top</a>',
+	]) {
+		expect(
+			checkHtmlPage(html.replace("</footer>", `${link}</footer>`), page),
+		).toEqual([
+			"links / without sending its own address, which the language script reads to tell where a visit came from",
+		]);
+	}
+	// An object's data is an address like any other.
+	expect(
+		checkHtmlPage(
+			html.replace("</footer>", '<object data="es"></object></footer>'),
+			page,
+		),
+	).toContain("links es relative to its own address, which Netlify varies");
+	// A page of the site in a frame runs the language script there; other
+	// sites and files don't, and neither does an empty src or one srcdoc
+	// replaces, though srcdoc is markup the checks don't read.
+	const srcdoc =
+		"has an iframe with srcdoc, whose links and frames the build doesn't check: put that content on the page itself";
+	expect(
+		checkHtmlPage(
+			html.replace(
+				"</footer>",
+				'<iframe src="/es" title="x"></iframe><iframe src="https://example.com/" title="y"></iframe><object data="/assets/x.pdf"></object><iframe src="" title="z"></iframe><iframe src="/" srcdoc="<p>x</p>" title="w"></iframe></footer>',
+			),
+			page,
+		),
+	).toEqual([
+		"embeds /es, a page of this site, where the language script would run inside the frame",
+		srcdoc,
+	]);
+	// Its links, frames and addresses would otherwise pass unread.
+	expect(
+		checkHtmlPage(
+			html.replace(
+				"</footer>",
+				'<iframe title="x" srcdoc="<iframe src=/es></iframe><a href=/es target=_top>Español</a><a href=es>x</a><img src=k.webp>"></iframe></footer>',
+			),
+			page,
+		),
+	).toEqual([srcdoc]);
+});
+
+/** The problem with a file on another address of this site. */
+function elsewhere(address: string) {
+	return `uses ${address}, another address of this site, which can serve another deploy's file without the build checking it: use the path, or this site's own address`;
+}
+
+// A file, a frame or a link preview's image on another address of this
+// site can come from another deploy, and the build never looks for it
+// among the files it writes.
+test("a file on another address of this site fails the check", async () => {
+	const page = pageAt("/");
+	const html = fillTemplate(template, page, await renderPage(page));
+	const host = new URL(siteOrigin).hostname;
+	for (const [tag, address] of [
+		[
+			'<link rel="stylesheet" href="https://deploy-preview-1--beautyspaceco.netlify.app/assets/x.css">',
+			"https://deploy-preview-1--beautyspaceco.netlify.app/assets/x.css",
+		],
+		[
+			'<img src="https://beautyspaceco.netlify.app/missing.webp" alt="">',
+			"https://beautyspaceco.netlify.app/missing.webp",
+		],
+		[
+			`<img srcset="https://www.${host}/a.webp 2x" alt="">`,
+			`https://www.${host}/a.webp`,
+		],
+		[
+			`<video poster="http://${host}/p.webp"></video>`,
+			`http://${host}/p.webp`,
+		],
+		[
+			`<object data="https://${host}./x.pdf"></object>`,
+			`https://${host}./x.pdf`,
+		],
+		[
+			'<iframe src="https://beautyspaceco.netlify.app/es" title="x"></iframe>',
+			"https://beautyspaceco.netlify.app/es",
+		],
+		[
+			'<svg><image href="//beautyspaceco.netlify.app/x.svg"></image></svg>',
+			"https://beautyspaceco.netlify.app/x.svg",
+		],
+	] as const) {
+		expect(
+			checkHtmlPage(html.replace("</footer>", `${tag}</footer>`), page),
+		).toEqual([elsewhere(address)]);
+	}
+	expect(
+		checkHtmlPage(
+			html.replace(
+				/(property="og:image" content=")[^"]*"/u,
+				'$1https://beautyspaceco.netlify.app/og.png"',
+			),
+			page,
+		),
+	).toEqual([
+		elsewhere("https://beautyspaceco.netlify.app/og.png"),
+		`og:image isn't on ${siteOrigin}`,
+	]);
+});
+
+/** The problem with a frame whose address, by its scheme, holds what it shows. */
+function inlineFrame(scheme: string) {
+	return `has a frame with a ${scheme}: address, whose content the build doesn't check: put that content on the page itself`;
+}
+
+// What a frame shows from a data: address, of any type, or from a
+// javascript: one is markup the checks don't read, as srcdoc is. An
+// image's data: address is only an image.
+test("a frame whose address holds its content fails the check", async () => {
+	const page = pageAt("/");
+	const html = fillTemplate(template, page, await renderPage(page));
+	for (const frame of [
+		'<iframe title="x" src="data:text/html,<a href=/es target=_top>Español</a>"></iframe>',
+		'<object data="DATA:image/svg+xml,<svg></svg>"></object>',
+		'<embed src=" data:text/plain,x">',
+	]) {
+		expect(
+			checkHtmlPage(html.replace("</footer>", `${frame}</footer>`), page),
+		).toEqual([inlineFrame("data")]);
+	}
+	expect(
+		checkHtmlPage(
+			html.replace(
+				"</footer>",
+				`<iframe title="x" src="java&#9;script:'<a href=/es target=_top>Español</a>'"></iframe></footer>`,
+			),
+			page,
+		),
+	).toEqual([inlineFrame("javascript")]);
+	expect(
+		checkHtmlPage(
+			html.replace(
+				"</footer>",
+				'<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></footer>',
+			),
+			page,
+		),
+	).toEqual([]);
+});
+
+// CSS loads files too: a style attribute's url(), a <style>'s url() or
+// @import, an image-set()'s string, and a table's old background
+// attribute. CSS is read by its own rules, so escapes are decoded, and a
+// comment or another string loads nothing.
+test("a file that CSS loads is checked like any other", async () => {
+	const page = pageAt("/");
+	const html = fillTemplate(template, page, await renderPage(page));
+	const host = new URL(siteOrigin).hostname;
+	const add = (tag: string) => html.replace("</footer>", `${tag}</footer>`);
+	for (const [tag, address] of [
+		[
+			'<div style="background-image: url(https://beautyspaceco.netlify.app/x.webp)"></div>',
+			"https://beautyspaceco.netlify.app/x.webp",
+		],
+		[
+			`<style>footer { background: URL( 'https://www.${host}/y.webp' ) }</style>`,
+			`https://www.${host}/y.webp`,
+		],
+		[
+			`<style>@import "http://${host}/z.css";</style>`,
+			`http://${host}/z.css`,
+		],
+		[
+			'<table background="https://beautyspaceco.netlify.app/t.webp"></table>',
+			"https://beautyspaceco.netlify.app/t.webp",
+		],
+		[
+			`<style>@import"https://www.${host}/fixture.css";</style>`,
+			`https://www.${host}/fixture.css`,
+		],
+		[
+			"<div style='background: image-set(\"https://beautyspaceco.netlify.app/i.webp\" 1x)'></div>",
+			"https://beautyspaceco.netlify.app/i.webp",
+		],
+		[
+			"<style>footer { background: \\75rl(https://beautyspaceco.netlify.app/u.webp) }</style>",
+			"https://beautyspaceco.netlify.app/u.webp",
+		],
+	] as const) {
+		expect(checkHtmlPage(add(tag), page)).toEqual([elsewhere(address)]);
+	}
+	for (const tag of [
+		"<style>/* url(https://beautyspaceco.netlify.app/retired.webp) */</style>",
+		'<div style="/* url(https://beautyspaceco.netlify.app/c.webp) */ color: red"></div>',
+		'<style>footer::after { content: "url(https://beautyspaceco.netlify.app/s.webp)" }</style>',
+	]) {
+		expect(checkHtmlPage(add(tag), page)).toEqual([]);
+	}
+	expect(
+		checkHtmlPage(add('<div style="background: url(k.webp)"></div>'), page),
+	).toEqual([
+		"links k.webp relative to its own address, which Netlify varies",
+	]);
+	expect(
+		linkedPaths(
+			add('<div style="background: url(/assets/gone.webp)"></div>'),
+		),
+	).toContain("/assets/gone.webp");
+	expect(
+		linkedPaths(
+			add('<div style="background: url(/assets/\\66 oo.webp)"></div>'),
+		),
+	).toContain("/assets/foo.webp");
+	// Browsers draw no background for a div's attribute.
+	expect(checkHtmlPage(add('<div background="k.webp"></div>'), page)).toEqual(
+		[],
+	);
+});
+
+// A meta refresh moves the visitor with no link they chose: from the head,
+// or, with JavaScript off, from a <noscript> in it.
+test("a meta refresh fails the check", async () => {
+	const page = pageAt("/");
+	const html = fillTemplate(template, page, await renderPage(page));
+	for (const meta of [
+		'<meta http-equiv="refresh" content="0;url=/es">',
+		'<noscript><meta http-equiv="Refresh" content="30"></noscript>',
+	]) {
+		expect(
+			checkHtmlPage(html.replace("</head>", `${meta}</head>`), page),
+		).toEqual([
+			"has a meta refresh, which moves the visitor without a link they chose: link the page instead",
+		]);
+	}
+});
+
+// A javascript: address runs a script, which can open any page.
+test("a javascript: link or form fails the check", async () => {
+	const page = pageAt("/");
+	const html = fillTemplate(template, page, await renderPage(page));
+	for (const tag of [
+		`<a href="javascript:location.href='/es'">Español</a>`,
+		'<a href=" JAVASCRIPT:void(0)">Menu</a>',
+		'<form action="javascript:history.back()"><button>Back</button></form>',
+	]) {
+		expect(
+			checkHtmlPage(html.replace("</footer>", `${tag}</footer>`), page),
+		).toEqual([
+			"links a javascript: address, which runs a script the build doesn't check: link the page itself",
+		]);
+	}
+});
+
+/** The problem with a visit to the other language that isn't a language link's. */
+function crossing(path: string) {
+	return `links ${path}, in the other language, without being a language link`;
+}
+
+/** The problem with a visit that doesn't send the page's own address. */
+function silent(path: string) {
+	return `links ${path} without sending its own address, which the language script reads to tell where a visit came from`;
+}
+
+// Sending a form opens a page, at its action or a button's formaction, so
+// it follows a link's rules: the page's own address sent, and no other
+// language, since a form is never a language link. A form is sent as
+// browsers send it: by each button it owns, with the button's formmethod
+// and formaction in place of its own, which is also how Enter in a field
+// sends it, or by itself when it owns none.
+test("a form follows a link's rules", async () => {
+	const page = pageAt("/");
+	const html = fillTemplate(template, page, await renderPage(page));
+	const host = new URL(siteOrigin).hostname;
+	for (const [form, problems] of [
+		['<form action="/es"><button>Ir</button></form>', [crossing("/es")]],
+		[
+			'<form><button formaction="/es/cherry-glow">Ir</button></form>',
+			[crossing("/es/cherry-glow")],
+		],
+		[
+			'<form><input type="image" alt="Ir" src="/favicon.ico" formaction="/es"></form>',
+			[crossing("/es")],
+		],
+		[
+			'<form action="/" rel="noreferrer"><button>Again</button></form>',
+			[silent("/")],
+		],
+		// A button sends the form where its formaction says, and nothing
+		// else sends a form that has one.
+		[
+			'<form rel="noreferrer"><button formaction="/bare-skin">Go</button></form>',
+			[silent("/bare-skin")],
+		],
+		[
+			`<form action="https://www.${host}/"><button>Go</button></form>`,
+			[
+				`links https://www.${host}/, another address of this site, where the visit arrives without this page's address: link the path itself`,
+			],
+		],
+		[
+			'<form action="thanks"><button>Go</button></form>',
+			["links thanks relative to its own address, which Netlify varies"],
+		],
+		// A button sends the form its form attribute names, wherever it is:
+		// the first element with that id, if that's a form, and no form if
+		// it isn't. A button without a form does nothing.
+		[
+			'<form id="booking" rel="noreferrer"></form><button form="booking" formaction="/bare-skin">Go</button>',
+			[silent("/bare-skin")],
+		],
+		[
+			'<form rel="noreferrer" action="/bare-skin"><button form="none" formaction="/cherry-glow">Go</button></form>',
+			[silent("/bare-skin")],
+		],
+		[
+			'<div id="booking"></div><form id="booking"></form><button form="booking" formaction="/es">Ir</button>',
+			[],
+		],
+		['<button formaction="/es">Ir</button>', []],
+		// Each reading of the page has its own forms: a dialog form that
+		// only the page without JavaScript has doesn't own the button
+		// that the page with JavaScript sends to Spanish.
+		[
+			'<noscript><form id="booking" method="dialog"></form></noscript><form id="booking"></form><button form="booking" formaction="/es">Ir</button>',
+			[crossing("/es")],
+		],
+		// A button's formmethod sends a dialog's form to its action, as
+		// Enter in its field does.
+		[
+			'<form method="dialog" action="/es"><input name="q"><button formmethod="get">Ir</button></form>',
+			[crossing("/es")],
+		],
+		[
+			'<form method="dialog" action="/es"><button formmethod="sideways">Ir</button></form>',
+			[crossing("/es")],
+		],
+		// A language link's marks don't make a form one.
+		[
+			'<form action="/es" hreflang="es" data-language-link><button>Ir</button></form>',
+			[crossing("/es")],
+		],
+		// A form in the page's language, buttons that don't send one, and
+		// forms that only close their dialog.
+		['<form action="/bare-skin"><button>Go</button></form>', []],
+		[
+			'<form method="DIALOG" action="/es" rel="noreferrer"><button>Close</button></form>',
+			[],
+		],
+		[
+			'<form><button formmethod="dialog" formaction="/es">Close</button></form>',
+			[],
+		],
+		[
+			'<form><button type="button" formaction="/es">Ir</button><button type="reset" formaction="/es">Clear</button><input type="text" formaction="/es"></form>',
+			[],
+		],
+	] as const) {
+		expect(
+			checkHtmlPage(html.replace("</footer>", `${form}</footer>`), page),
+		).toEqual(problems);
+	}
+	// The files the build looks for are where forms are sent, and not an
+	// action that only a dialog's form names, which nothing opens.
+	const add = (form: string) => html.replace("</footer>", `${form}</footer>`);
+	expect(
+		linkedPaths(
+			add('<form action="/assets/sent.html"><button>Go</button></form>'),
+		),
+	).toContain("/assets/sent.html");
+	expect(
+		linkedPaths(
+			add(
+				'<form method="dialog" action="/assets/closed.html"><button>Close</button></form>',
+			),
+		),
+	).not.toContain("/assets/closed.html");
+	expect(
+		linkedPaths(
+			add('<form method="dialog" action="/assets/empty.html"></form>'),
+		),
+	).not.toContain("/assets/empty.html");
+});
+
+/** The headers netlify.toml sets on every file Netlify serves: the [headers.values] of its for = "/*" rule. */
+function headersOnEveryFile() {
+	const tables = readFileSync(
+		new URL("../../netlify.toml", import.meta.url),
+		"utf8",
+	).split(/^(?=\[)/mu);
+	const rule = tables.findIndex(
+		(table) =>
+			table.startsWith("[[headers]]") &&
+			/^\s*for\s*=\s*"\/\*"\s*$/mu.test(table),
+	);
+	const values = rule === -1 ? "" : (tables[rule + 1] ?? "");
+	return values.startsWith("[headers.values]") ? values : "";
+}
+
+// The checks take a jump to _parent or _top for one within the page, and
+// leave a file of the site shown in a frame, like an SVG drawing, unread.
+// Both hold only because Netlify sends every file it serves with
+// X-Frame-Options: DENY, which keeps the whole site out of frames.
+test("netlify.toml keeps every file of the site out of frames", () => {
+	expect(headersOnEveryFile()).toMatch(
+		/^\s*X-Frame-Options\s*=\s*"DENY"\s*$/mu,
+	);
+});
+
+// A link preview's image must be an image.
+test("og:image must name an image file", async () => {
+	const page = pageAt("/");
+	const html = fillTemplate(template, page, await renderPage(page));
+	const swapped = html.replace(
+		/(property="og:image" content=")[^"]*"/u,
+		`$1${siteOrigin}/humans.txt"`,
+	);
+	expect(checkHtmlPage(swapped, page)).toEqual([
+		`og:image ${siteOrigin}/humans.txt isn't an image file`,
+	]);
+});
+
+// A link preview needs its words, and the large card that fits its
+// image: an emptied title, description or image text fails the check, and
+// so does a smaller card.
+test("a page's link preview needs its words and the large card", async () => {
+	const page = pageAt("/es/bare-skin");
+	const html = fillTemplate(template, page, await renderPage(page));
+	const emptied = (name: string, left: string) =>
+		html.replace(
+			new RegExp(`((?:property|name)="${name}" content=")[^"]*"`, "u"),
+			`$1${left}"`,
+		);
+	for (const [name, left] of [
+		["og:title", ""],
+		["og:description", " "],
+		["og:image:alt", ""],
+		["twitter:image:alt", "  "],
+	] as const) {
+		expect(checkHtmlPage(emptied(name, left), page)).toEqual([
+			`has an empty ${name}`,
+		]);
+	}
+	for (const card of ["summary", ""]) {
+		expect(checkHtmlPage(emptied("twitter:card", card), page)).toEqual([
+			'needs twitter:card "summary_large_image"',
+		]);
+	}
+	expect(checkHtmlPage(html, page)).toEqual([]);
 });
 
 // Her page never names the other studio, even with markup inside the name.
@@ -424,6 +1094,147 @@ async function checkedWithFooter(path: string, added: string) {
 	return checkHtmlPage(html.replace("</footer>", `${added}</footer>`), page);
 }
 
+/** A <span> with these classes, as parse5 reads it. */
+function spanWith(classes: string) {
+	const [span] = parseFragment(
+		`<span class="${classes}">x</span>`,
+	).childNodes;
+	if (span === undefined || !defaultTreeAdapter.isElementNode(span)) {
+		throw new Error("No span parsed.");
+	}
+	return span;
+}
+
+// Which of an element's classes sets its display is decided as Tailwind's
+// CSS decides it, whatever order the classes are in (Tailwind 4.3's
+// output, checked by compiling these classes): sizes by length within a
+// unit, px before rem, screens before containers, and ! beats the rest.
+test.each<[string, Reading, boolean]>([
+	["block min-[64rem]:inline min-[48rem]:block", "wide", false],
+	["block min-[48rem]:block min-[64rem]:inline", "wide", false],
+	["min-md:block", "wide", true],
+	["min-md:block", "narrow", false],
+	["block lg:inline!", "wide", false],
+	["lg:inline! xl:block", "wide", false],
+	["block lg:!inline", "wide", false],
+	["md:block min-[900px]:inline", "wide", true],
+	["max-lg:block max-md:inline", "narrow", false],
+	["max-md:inline max-lg:block", "narrow", false],
+	["@md:block @lg:inline", "wide", false],
+	["@lg:inline @md:block", "wide", false],
+	["@max-lg:block @max-md:inline", "narrow", false],
+	["@max-md:inline @max-lg:block", "narrow", false],
+	["lg:block @sm:inline", "wide", false],
+	["md:max-lg:block", "wide", false],
+	["md:max-lg:block", "narrow", false],
+	["hover:block", "wide", false],
+	// Two at the same size: the later class name, as text, wins.
+	["block lg:inline lg:block", "wide", false],
+	["block lg:block lg:inline", "wide", false],
+	// Stacked sizes sort as a set, after the sizes they hold.
+	["lg:block sm:lg:inline", "wide", false],
+	["sm:lg:inline lg:block", "wide", false],
+	["sm:lg:inline xl:block", "wide", true],
+	["xl:block sm:lg:inline", "wide", true],
+	["lg:md:inline md:lg:block", "wide", true],
+	["md:lg:block lg:md:inline", "wide", true],
+	// A container's bare arbitrary size.
+	["block @[50rem]:inline", "wide", false],
+	// A size given twice counts once, so these sort with md: by name.
+	["block md:min-[48rem]:block min-md:inline", "wide", false],
+	["min-md:inline md:min-[48rem]:block block", "wide", false],
+	["md:md:block md:inline", "wide", true],
+	["md:inline md:md:block", "wide", true],
+	// A container's bracketed name is a name too, and a backslash keeps a
+	// colon in it, as Tailwind reads it.
+	["block @md/[footer]:inline", "wide", false],
+	["block @md/[foo\\:bar]:inline", "wide", false],
+	["@md/[foo\\:bar]:block", "wide", true],
+	// A colon left bare in a name or a size makes CSS browsers drop.
+	["inline @md/[baz:qux]:block", "wide", false],
+	["inline @max-md/[baz:qux]:block", "narrow", false],
+	["inline @[50rem:x]:block", "wide", false],
+	// Two named containers of one size sort by name too.
+	["@md/b:inline @md/a:block", "wide", false],
+	["@md/a:block @md/b:inline", "wide", false],
+	// A name is split off as Tailwind splits it, so an escaped bracket
+	// stays in it. Tailwind writes the name as it is, a bracketed one's
+	// underscores as spaces, and browsers drop a rule whose name isn't an
+	// identifier (checked in Chromium and WebKit): a.b, 1x, my name,
+	// var(--x) for (--x), none, and a/b after a second slash.
+	["inline @md/[a\\]b]:block", "wide", true],
+	["inline @[50rem]/[a\\]b]:block", "wide", true],
+	["inline @md/sidebar:block", "wide", true],
+	["inline @md/[my\\_name]:block", "wide", true],
+	["inline @md/a.b:block", "wide", false],
+	["inline @md/1x:block", "wide", false],
+	["inline @md/[my_name]:block", "wide", false],
+	["inline @md/(--x):block", "wide", false],
+	["inline @md/none:block", "wide", false],
+	["inline @md/[a/b]:block", "wide", false],
+	["inline @md/a/b:block", "wide", false],
+	// And "not" is no name: @md/not is @container not (width >= 28rem),
+	// which applies below 28rem.
+	["inline @md/not:block", "wide", false],
+	["inline @md/not:block", "narrow", true],
+	["inline @max-md/not:block", "wide", true],
+])(
+	"a span with %s ends a line at the %s reading: %s",
+	(classes, reading, ends) => {
+		expect(isBlock(spanWith(classes), reading)).toBe(ends);
+	},
+);
+
+// Tailwind splits a class at each colon, but not at one inside brackets,
+// parentheses, braces or quotes, nor at one after a backslash (Tailwind
+// 4.3's segment() gives each of these).
+test.each<[string, string[]]>([
+	["md:hover:block", ["md", "hover", "block"]],
+	["@md/[foo\\:bar]:inline", ["@md/[foo\\:bar]", "inline"]],
+	["[&:hover]:block", ["[&:hover]", "block"]],
+	["supports-(display:grid):grid", ["supports-(display:grid)", "grid"]],
+	["{a:b}:block", ["{a:b}", "block"]],
+	["a'b:c'd:block", ["a'b:c'd", "block"]],
+	// A backslash keeps the next colon, bracket or quote from counting,
+	// but a backslash it escapes keeps nothing.
+	["a\\:b:block", ["a\\:b", "block"]],
+	["[a\\]:b]:block", ["[a\\]:b]", "block"]],
+	["a'b\\':c':block", ["a'b\\':c'", "block"]],
+	["a\\\\:block", ["a\\\\", "block"]],
+	// A bracket that closes nothing changes nothing, and a quote that's
+	// never closed runs to the end.
+	["a]:block", ["a]", "block"]],
+	["a'b:block", ["a'b:block"]],
+	["block", ["block"]],
+])("Tailwind splits %s into %j", (token, parts) => {
+	expect(classParts(token)).toEqual(parts);
+});
+
+// A name split across spans that are lines only at some sizes still counts
+// where they run on: here at 64rem and wider, in either class order.
+test("the build reads responsive classes in Tailwind's order", async () => {
+	const results = await Promise.all(
+		[
+			"block min-[64rem]:inline min-[48rem]:block",
+			"block min-[48rem]:block min-[64rem]:inline",
+			"block lg:inline lg:block",
+			"block lg:block lg:inline",
+			"block md:min-[48rem]:block min-md:inline",
+			"block @md/[footer]:inline",
+		].map(async (classes) =>
+			checkedWithFooter(
+				"/bare-skin",
+				`<p><span class="${classes}">Cherry</span><span class="${classes}">Glow Studio</span></p>`,
+			),
+		),
+	);
+	for (const problems of results) {
+		expect(problems).toContain(
+			"names Cherry Glow Studio, from the other studio",
+		);
+	}
+});
+
 // Blocks are read apart, accents aside, and addresses by their sites and
 // handles.
 test("the other studio is read as browsers draw the page and as addresses resolve", async () => {
@@ -483,6 +1294,30 @@ test("the other studio is read as browsers draw the page and as addresses resolv
 	expect(
 		await checkedWithFooter("/bare-skin", "<p>Ask about Cherry Glow</p>"),
 	).toEqual(["names Cherry Glow, from the other studio"]);
+	// A hyphen after a name doesn't hide it: only a final "Co" runs on into
+	// a word like co-owner.
+	expect(
+		await Promise.all(
+			[
+				"<p>Cherry Glow-inspired brows</p>",
+				"<p>Estefania-approved brows</p>",
+			].map(async (added) => checkedWithFooter("/bare-skin", added)),
+		),
+	).toEqual([
+		["names Cherry Glow, from the other studio"],
+		["names Estefania, from the other studio"],
+	]);
+	// Only an everyday co- word, like co-owner, takes the "Co" of Bare Skin
+	// Co, with any hyphen; branded wording keeps the name.
+	expect(
+		await Promise.all(
+			[
+				"<p>Bare Skin Co-approved aftercare</p>",
+				"<p>Show off your bare skin</p><h2>Co\u2011owner of Beauty Space Co</h2>",
+				"<p>Smooth, bare skin</p><p>Co-founder Estefania</p>",
+			].map(async (added) => checkedWithFooter("/cherry-glow", added)),
+		),
+	).toEqual([["names Bare Skin Co, from the other studio"], [], []]);
 	// A name a phone shows on one line, where a wider screen breaks it.
 	expect(
 		await checkedWithFooter(
@@ -556,6 +1391,7 @@ test.each([
 	// A tag whose name only starts like style is no style.
 	['<style-preview><img src="/o.webp"></style-preview>', "/o.webp"],
 	['<meta property="og:audio:secure_url" content="/p.mp3">', "/p.mp3"],
+	['<object data="/missing.pdf"></object>', "/missing.pdf"],
 	// Each part of the path is decoded, so %23 is the # in the file's name.
 	['<a href="/Beauty%20Space%20%231.pdf">x</a>', "/Beauty Space #1.pdf"],
 	// Character references are read as browsers read them.

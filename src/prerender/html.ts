@@ -1,14 +1,19 @@
-// Text work for writing pages ahead of time: no React and no Node here,
+// Text work for writing pages ahead of time, with no React and no files,
 // so the build and the unit tests share it.
+import { transform, transformStyleAttribute } from "lightningcss";
 import { defaultTreeAdapter, html as parse5Html, parse } from "parse5";
 import type { DefaultTreeAdapterTypes } from "parse5";
 
-import { siteOrigin, siteUrl } from "../config/site.ts";
-import type { WaxerKey } from "../config/waxers.ts";
+import { netlifyHost, siteOrigin, siteUrl } from "../config/site.ts";
 import { waxerAt, waxerKeys, waxers } from "../config/waxers.ts";
 import type { HtmlPage } from "../routes/htmlPages.ts";
 import { netlifyPath } from "../routes/netlifyPath.ts";
-import { namePattern, withoutAccents } from "./names.ts";
+import {
+	namePattern,
+	namesOfStudio,
+	namesOtherThan,
+	withoutAccents,
+} from "./names.ts";
 
 // The name matching lives in names.ts, which imports no images, so the
 // browser tests can use it too.
@@ -159,52 +164,300 @@ const displayValues = new Set([
 	"table",
 ]);
 
-/** Minimum screen sizes, smallest first; a container or arbitrary size ranks after them. */
-const screenSizes = ["sm", "md", "lg", "xl", "2xl"];
+/**
+ * Tailwind's screen sizes: md: means a screen at least 48rem wide.
+ * src/tests/breakpoints.test.mts checks them against Tailwind's theme.
+ */
+export const screenSizes = new Map([
+	["sm", "40rem"],
+	["md", "48rem"],
+	["lg", "64rem"],
+	["xl", "80rem"],
+	["2xl", "96rem"],
+]);
+
+/** Tailwind's container sizes: @md: means a container at least 28rem wide. */
+export const containerSizes = new Map([
+	["3xs", "16rem"],
+	["2xs", "18rem"],
+	["xs", "20rem"],
+	["sm", "24rem"],
+	["md", "28rem"],
+	["lg", "32rem"],
+	["xl", "36rem"],
+	["2xl", "42rem"],
+	["3xl", "48rem"],
+	["4xl", "56rem"],
+	["5xl", "64rem"],
+	["6xl", "72rem"],
+	["7xl", "80rem"],
+]);
+
+/** The brackets a class's colons can sit inside, each with what closes it. */
+const closingBrackets = new Map([
+	["(", ")"],
+	["[", "]"],
+	["{", "}"],
+]);
 
 /**
- * How far a class's variants reach at a reading: 0 for a class on its own,
- * more for wider sizes, so the widest that applies wins. Undefined when it
- * doesn't apply there at rest, like md: at the narrowest, or hover:.
+ * A text split as Tailwind splits a class and its variants, with its own
+ * segment(), ported from Tailwind 4.3: at each separator outside brackets,
+ * parentheses, braces and quotes, and not at one after a backslash.
  */
-function reach(variants: readonly string[], reading: Reading) {
-	let reached = 0;
-	for (const variant of variants) {
-		const isMaximum = /^@?max-/u.test(variant);
-		const isMinimum =
-			!isMaximum &&
-			(screenSizes.includes(variant) || /^(?:@|min-\[)/u.test(variant));
-		if (reading === "wide" && isMinimum) {
-			const order = screenSizes.indexOf(variant);
-			reached = Math.max(
-				reached,
-				order === -1 ? screenSizes.length + 1 : order + 1,
-			);
-		} else if (reading === "narrow" && isMaximum) {
-			reached = Math.max(reached, 1);
-		} else {
-			return undefined;
+function segments(text: string, separator: string): string[] {
+	const parts: string[] = [];
+	// What closes each bracket still open, the innermost last.
+	const open: string[] = [];
+	let start = 0;
+	for (let at = 0; at < text.length; at += 1) {
+		const character = text.charAt(at);
+		const closer = closingBrackets.get(character);
+		if (character === separator && open.length === 0) {
+			parts.push(text.slice(start, at));
+			start = at + 1;
+		} else if (character === "\\") {
+			// The next character is only itself.
+			at += 1;
+		} else if (character === '"' || character === "'") {
+			// A quoted string runs to the same quote, skipping escapes.
+			at += 1;
+			while (at < text.length && text.charAt(at) !== character) {
+				at += text.charAt(at) === "\\" ? 2 : 1;
+			}
+		} else if (closer !== undefined) {
+			open.push(closer);
+		} else if (character === open.at(-1)) {
+			open.pop();
 		}
 	}
-	return reached;
+	parts.push(text.slice(start));
+	return parts;
 }
 
-/** The display an element's Tailwind classes give it at a reading, if any. */
-function displayOf(element: Element, reading: Reading) {
-	let display: string | undefined;
-	let best = -1;
-	for (const token of (attributeOf(element, "class") ?? "").split(/\s+/u)) {
-		const variants = token.split(":");
-		const value = variants.pop() ?? "";
-		const reached = displayValues.has(value)
-			? reach(variants, reading)
-			: undefined;
-		if (reached !== undefined && reached >= best) {
-			display = value;
-			best = reached;
+/**
+ * A class's variants, then its utility, split at its colons as Tailwind
+ * splits them. A colon in a bracket stays in, and so does one after a
+ * backslash: a container named foo\:bar takes the variant @md/[foo\:bar].
+ */
+export function classParts(token: string): string[] {
+	return segments(token, ":");
+}
+
+/** A CSS escape: a backslash, then up to six hex digits and a space, or any other character but a line break. */
+const cssEscape = String.raw`\\(?:[\da-f]{1,6}[\t\n\f\r ]?|[^\n\f\r\da-f]|$)`;
+
+/** A CSS identifier: letters, digits, _ and -, and escapes, but not a digit first. */
+const cssIdentifier = new RegExp(
+	String.raw`^(?:--|-?(?:[a-z_\u{80}-\u{10FFFF}]|${cssEscape}))(?:[\w\u{80}-\u{10FFFF}-]|${cssEscape})*$`,
+	"iu",
+);
+
+/** Identifiers that can't name a container, in any letter case. */
+const notContainerNames = new Set([
+	"and",
+	"default",
+	"inherit",
+	"initial",
+	"none",
+	"or",
+	"revert",
+	"revert-layer",
+	"unset",
+]);
+
+/**
+ * The container a size variant names after its slash, as in @md/sidebar
+ * or @md/[sidebar], as Tailwind writes it into its CSS: as it is, with a
+ * bracketed name's underscores as spaces (and \_ as an underscore).
+ * Undefined when browsers can't read it as a name and drop the rule, as
+ * for @md/a.b, @md/1x, @md/[my_name] or @md/(--x), which Tailwind writes
+ * as var(--x). Checked in Chromium and WebKit.
+ */
+function containerName(modifier: string) {
+	let name: string | undefined;
+	if (modifier.startsWith("[") && modifier.endsWith("]")) {
+		name = modifier
+			.slice(1, -1)
+			.replaceAll(/\\_|_/gu, (found) => (found === "_" ? " " : "_"));
+	} else if (/^[\w.%-]+$/u.test(modifier)) {
+		name = modifier;
+	}
+	return name !== undefined &&
+		cssIdentifier.test(name) &&
+		!notContainerNames.has(name.toLowerCase())
+		? name
+		: undefined;
+}
+
+/**
+ * The size a variant asks for: a screen's or, with @, a container's, at
+ * least (md:, min-md:, min-[50rem]:, @md:, @[50rem]:) or below (max-md:,
+ * @max-md:) a length. Undefined for any other variant, like hover:, which
+ * doesn't apply at rest.
+ */
+function sizeOf(variant: string) {
+	// A colon left bare in a container's name or a size, as in
+	// @md/[baz:qux] or @[50rem:x], makes CSS that browsers drop; one after
+	// a backslash, as in @md/[foo\:bar], is part of the name.
+	if (/(?:^|[^\\])(?:\\\\)*:/u.test(variant)) {
+		return undefined;
+	}
+	const isContainer = variant.startsWith("@");
+	// A container's name, after a slash, doesn't change its size. It's
+	// split off as Tailwind splits it, so @md/[a\]b] names a\]b, and it has
+	// to be one browsers read. The name "not" turns the size around:
+	// Tailwind writes @md/not as @container not (width >= 28rem).
+	let rest = variant;
+	let turned = false;
+	if (isContainer) {
+		const [size = "", modifier, extra] = segments(variant.slice(1), "/");
+		const name = modifier === undefined ? "" : containerName(modifier);
+		if (extra !== undefined || name === undefined) {
+			return undefined;
+		}
+		rest = size;
+		turned = name.toLowerCase() === "not";
+	}
+	const [, bound, size = ""] = /^(?:(min|max)-)?(.+)$/u.exec(rest) ?? [];
+	// A screen's arbitrary length needs min- or max-, as in min-[50rem]; a
+	// container's may stand alone, as in @[50rem].
+	const arbitrary = /^\[(.+)\]$/u.exec(size)?.[1];
+	let length = (isContainer ? containerSizes : screenSizes).get(size);
+	if (arbitrary !== undefined) {
+		length = bound === undefined && !isContainer ? undefined : arbitrary;
+	}
+	return length === undefined
+		? undefined
+		: {
+				query: isContainer ? 2 : 1,
+				isMinimum: bound !== "max",
+				// Where it applies: from its length up, for a minimum, unless
+				// "not" turns it around.
+				appliesAbove: (bound !== "max") !== turned,
+				length,
+			};
+}
+
+/**
+ * Where a size variant sorts among Tailwind's: screens before containers,
+ * then by unit, px before rem, as Tailwind groups them, then by length:
+ * minimums smallest first, so the widest wins, and maximums largest first,
+ * so the narrowest wins.
+ */
+type Position = readonly [query: number, unit: string, length: number];
+
+/** Which of two positions Tailwind sorts later: positive for the first. */
+function comparePositions(first: Position, second: Position) {
+	if (first[0] !== second[0]) {
+		return first[0] - second[0];
+	}
+	if (first[1] !== second[1]) {
+		return first[1] < second[1] ? -1 : 1;
+	}
+	return first[2] - second[2];
+}
+
+/**
+ * Where a class's rule falls in Tailwind's CSS, as far as it decides which
+ * class wins: a later rule wins, and an important one (!) beats any that
+ * isn't. Tailwind sorts rules by their variants' positions as a set,
+ * highest first, so md: comes before lg:, lg: before sm:lg:, and sm:lg:
+ * before xl:. Rules with the same variants sort by the class itself, as
+ * text, so lg:inline comes after lg:block. Checked against Tailwind 4.3's
+ * output by compiling these classes.
+ */
+type Rank = {
+	important: boolean;
+	/** Its size variants' positions, highest first. */
+	positions: readonly Position[];
+	token: string;
+};
+
+/** Which of two ranks Tailwind's CSS puts later: positive for the first. */
+function compareRanks(first: Rank, second: Rank) {
+	if (first.important !== second.important) {
+		return first.important ? 1 : -1;
+	}
+	const count = Math.max(first.positions.length, second.positions.length);
+	for (let at = 0; at < count; at += 1) {
+		const ours = first.positions[at];
+		const theirs = second.positions[at];
+		if (ours === undefined || theirs === undefined) {
+			return ours === undefined ? -1 : 1;
+		}
+		const order = comparePositions(ours, theirs);
+		if (order !== 0) {
+			return order;
 		}
 	}
-	return display;
+	if (first.token === second.token) {
+		return 0;
+	}
+	return first.token < second.token ? -1 : 1;
+}
+
+/**
+ * A class's display and rank at a reading: at the widest screen every
+ * minimum size applies, and at the narrowest every maximum. Undefined when
+ * it sets no display, or doesn't apply there at rest, like md: at the
+ * narrowest, md:max-lg: at either, or hover: anywhere.
+ */
+function displayRule(token: string, reading: Reading) {
+	const variants = classParts(token);
+	const utility = variants.pop() ?? "";
+	// Important, as lg:inline! or, the older way, lg:!inline.
+	const display = utility.replaceAll(/^!|!$/gu, "");
+	if (!displayValues.has(display)) {
+		return undefined;
+	}
+	const positions: Position[] = [];
+	for (const variant of variants) {
+		const size = sizeOf(variant);
+		if (size === undefined || size.appliesAbove !== (reading === "wide")) {
+			return undefined;
+		}
+		const length = Number(size.length.replaceAll(/[^\d.]/gu, ""));
+		positions.push([
+			size.query,
+			size.length.replaceAll(/[\d.]/gu, ""),
+			size.isMinimum ? length : -length,
+		]);
+	}
+	// Equal positions count once, as md:md: or md:min-[48rem]: sort with
+	// md: in Tailwind's CSS.
+	const highestFirst = positions
+		.toSorted((a, b) => comparePositions(b, a))
+		.filter(
+			(position, at, all) =>
+				at === 0 ||
+				comparePositions(position, all[at - 1] ?? position) !== 0,
+		);
+	const rank: Rank = {
+		important: utility !== display,
+		positions: highestFirst,
+		token,
+	};
+	return { display, rank };
+}
+
+/**
+ * The display an element's Tailwind classes give it at a reading, if any:
+ * the class Tailwind's CSS puts last among those that apply, whatever
+ * order the attribute lists them in.
+ */
+function displayOf(element: Element, reading: Reading) {
+	let best: { display: string; rank: Rank } | undefined;
+	for (const token of (attributeOf(element, "class") ?? "").split(/\s+/u)) {
+		const rule = displayRule(token, reading);
+		if (
+			rule !== undefined &&
+			(best === undefined || compareRanks(rule.rank, best.rank) > 0)
+		) {
+			best = rule;
+		}
+	}
+	return best?.display;
 }
 
 /** Whether an element starts and ends a line of its own at a reading: a block element, or one its Tailwind classes make a block there. */
@@ -407,10 +660,61 @@ function urlOf(value: string) {
 	return value.slice(start, end).replaceAll(/[\t\n\r]/gu, "");
 }
 
+/** The elements whose old background attribute browsers still draw. */
+const backgroundElements = new Set([
+	"body",
+	"table",
+	"tbody",
+	"td",
+	"tfoot",
+	"th",
+	"thead",
+	"tr",
+]);
+
 /**
- * The addresses in an element's attributes: srcset lists hold several, and
- * a meta tag's content is one only for tags like og:image. An SVG element
- * with both href and xlink:href links only its href, as in browsers.
+ * The addresses CSS loads, as lightningcss reads CSS, by the standard's
+ * own rules: each url(), and each address an @import or image-set() gives
+ * as a string, escapes decoded. What a comment or another string holds
+ * loads nothing, and neither does a rule or a declaration browsers drop.
+ * A style attribute holds declarations; a <style>, a whole style sheet.
+ */
+function cssAddresses(
+	css: string,
+	holds: "declarations" | "style sheet",
+): string[] {
+	const options = {
+		filename: "page.html",
+		code: new TextEncoder().encode(css),
+		analyzeDependencies: true,
+		errorRecovery: true,
+	};
+	const { dependencies } =
+		holds === "style sheet"
+			? transform(options)
+			: transformStyleAttribute(options);
+	return (dependencies ?? []).flatMap((dependency) =>
+		dependency.type === "url" || dependency.type === "import"
+			? [urlOf(dependency.url)]
+			: [],
+	);
+}
+
+/** Whether a button or an input submits its form: an input of type submit or image, or a button of any type but button and reset. */
+function isSubmitter(element: Element) {
+	const type = (attributeOf(element, "type") ?? "").toLowerCase();
+	return (
+		(isHtml(element, "input") && ["image", "submit"].includes(type)) ||
+		(isHtml(element, "button") && !["button", "reset"].includes(type))
+	);
+}
+
+/**
+ * The addresses in an element: in its attributes, where srcset lists hold
+ * several, a meta tag's content is one only for tags like og:image, and a
+ * style holds CSS; and what a <style> loads. An SVG element with both
+ * href and xlink:href links only its href, as in browsers. Where a form
+ * goes depends on its buttons: see submissionsIn.
  */
 function addressesOf(element: Element): string[] {
 	const meta =
@@ -422,8 +726,18 @@ function addressesOf(element: Element): string[] {
 			if (name === "srcset" || name === "imagesrcset") {
 				return srcsetAddresses(value);
 			}
-			if (name === "src" || name === "poster") {
+			if (
+				name === "src" ||
+				name === "poster" ||
+				(name === "data" && isHtml(element, "object")) ||
+				(name === "background" &&
+					element.namespaceURI === parse5Html.NS.HTML &&
+					backgroundElements.has(element.tagName))
+			) {
 				return [urlOf(value)];
+			}
+			if (name === "style") {
+				return cssAddresses(value, "declarations");
 			}
 			if (
 				name === "content" &&
@@ -434,6 +748,15 @@ function addressesOf(element: Element): string[] {
 			}
 			return [];
 		}),
+		...(element.tagName === "style"
+			? cssAddresses(
+					element.childNodes
+						.filter((child) => defaultTreeAdapter.isTextNode(child))
+						.map((child) => child.value)
+						.join(""),
+					"style sheet",
+				)
+			: []),
 	];
 }
 
@@ -457,18 +780,120 @@ function decodedPath(pathname: string) {
 }
 
 /**
- * Every element of a page, as it's built with scripts off and on: with
- * scripts off, what a <noscript> holds is elements too.
+ * A page's elements as it's built with scripts off, then on: with scripts
+ * off, what a <noscript> holds is elements too.
  */
-function allElements(html: string) {
-	return [false, true].flatMap((scriptingEnabled) =>
+function readingsOf(html: string) {
+	return [false, true].map((scriptingEnabled) =>
 		elementsIn(pageAsBuilt(html, scriptingEnabled)),
 	);
 }
 
-/** Every address in a page's elements. */
+/** A form's method, or a button's formmethod, as browsers read it: get, post or dialog in any letter case, and get for anything else. */
+function methodOf(value: string) {
+	const method = value.toLowerCase();
+	return method === "post" || method === "dialog" ? method : "get";
+}
+
+/**
+ * The form a button belongs to, among the elements of one reading of a
+ * page, as browsers find it: with a form attribute, the first element with
+ * that id, if that's a form, and none otherwise; without one, the form
+ * around it.
+ */
+function formOwner(button: Element, elements: readonly Element[]) {
+	const named = attributeOf(button, "form");
+	if (named !== undefined) {
+		const first =
+			named === ""
+				? undefined
+				: elements.find(
+						(candidate) => attributeOf(candidate, "id") === named,
+					);
+		return first !== undefined && isHtml(first, "form") ? first : undefined;
+	}
+	let node = button.parentNode;
+	while (node !== null && defaultTreeAdapter.isElementNode(node)) {
+		if (isHtml(node, "form")) {
+			return node;
+		}
+		node = node.parentNode;
+	}
+	return undefined;
+}
+
+/** A way a form can be sent: by the form's method, to its address, with the form's rel. */
+type Submission = { form: Element; method: string; action: string };
+
+/**
+ * Every way each form in one reading of a page can be sent, as browsers
+ * send it: by each button that submits it, whose formmethod and
+ * formaction stand in for the form's own, or, with Enter in one of its
+ * fields, by the first of those buttons. A form without one sends itself.
+ * A button without a form does nothing.
+ */
+function submissionsIn(elements: readonly Element[]): Submission[] {
+	const buttons = elements.filter(isSubmitter);
+	return elements
+		.filter((element) => isHtml(element, "form"))
+		.flatMap((form) => {
+			const method = methodOf(attributeOf(form, "method") ?? "");
+			const action = attributeOf(form, "action") ?? "";
+			const own = buttons.filter(
+				(button) => formOwner(button, elements) === form,
+			);
+			if (own.length === 0) {
+				return [{ form, method, action }];
+			}
+			return own.map((button) => {
+				const formmethod = attributeOf(button, "formmethod");
+				return {
+					form,
+					method:
+						formmethod === undefined
+							? method
+							: methodOf(formmethod),
+					action: attributeOf(button, "formaction") ?? action,
+				};
+			});
+		});
+}
+
+/**
+ * The submissions of a page's forms that open a page, as it's built with
+ * scripts off and on: not those that only close a dialog.
+ */
+function pageSubmissions(readings: ReadonlyArray<readonly Element[]>) {
+	return readings
+		.flatMap(submissionsIn)
+		.filter(({ method }) => method !== "dialog");
+}
+
+/** Every element of a page, as it's built with scripts off and on. */
+function allElements(html: string) {
+	return readingsOf(html).flat();
+}
+
+/** The address a form or a button names to send it to, whether or not anything sends it there. */
+function formAddressesOf(element: Element): string[] {
+	let named: string | undefined;
+	if (isHtml(element, "form")) {
+		named = attributeOf(element, "action");
+	} else if (isSubmitter(element)) {
+		named = attributeOf(element, "formaction");
+	}
+	return named === undefined ? [] : [urlOf(named)];
+}
+
+/** Every address in a page's elements, and every address its forms are sent to. */
 function linkedAddresses(html: string): string[] {
-	return allElements(html).flatMap(addressesOf);
+	const readings = readingsOf(html);
+	return [
+		...readings.flat().flatMap(addressesOf),
+		...pageSubmissions(readings).flatMap(({ action }) =>
+			urlOf(action) === "" ? [] : [urlOf(action)],
+		),
+	];
 }
 
 /**
@@ -549,23 +974,13 @@ function languageOfPath(pathname: string) {
 }
 
 /**
- * Other names a studio goes by, which name her as surely as her full one.
- * "Bare Skin" can't be one: on a waxing site it's everyday copy.
+ * The names a studio's page must never say: the other studio's, short
+ * forms included (src/config/site.ts lists them), and the other waxer's.
+ * None on a page both share.
  */
-const shortNames: Partial<Record<WaxerKey, readonly string[]>> = {
-	cherryGlowStudio: ["Cherry Glow"],
-};
-
-/** The names a studio's page must never say: the other studio's, short forms included, and the other waxer's. None on a page both share. */
 export function otherStudioNames(path: string) {
 	const own = waxerAt(path);
-	return waxerKeys.flatMap((key) =>
-		own === undefined || key === own
-			? []
-			: [waxers[key].studio]
-					.concat(shortNames[key] ?? [])
-					.concat(waxers[key].name),
-	);
+	return own === undefined ? [] : namesOtherThan(own);
 }
 
 /** The web addresses in a text, with or without their scheme: https://www.instagram.com/x, thebareskinco.square.site. */
@@ -597,6 +1012,89 @@ function handleOf(url: URL) {
 	} catch {
 		return part.toLowerCase();
 	}
+}
+
+/**
+ * Whether following a link opens a page, which runs the language script:
+ * not a download, and not a file like /es/consentimiento.pdf. An address
+ * without an extension, or ending in .html, is a page.
+ */
+function opensPage(element: Element, url: URL) {
+	const extension = /\.([^./]+)$/u.exec(decodedPath(url.pathname))?.[1];
+	// Only an HTML link downloads: WebKit opens an SVG link's page anyway.
+	const downloads =
+		(isHtml(element, "a") || isHtml(element, "area")) &&
+		attributeOf(element, "download") !== undefined;
+	return (
+		!downloads && (extension === undefined || /^html?$/iu.test(extension))
+	);
+}
+
+/** The referrer policies, by name, with the older names a <meta> may use. */
+const referrerPolicies = new Map([
+	["no-referrer", "no-referrer"],
+	["no-referrer-when-downgrade", "no-referrer-when-downgrade"],
+	["same-origin", "same-origin"],
+	["origin", "origin"],
+	["strict-origin", "strict-origin"],
+	["origin-when-cross-origin", "origin-when-cross-origin"],
+	["strict-origin-when-cross-origin", "strict-origin-when-cross-origin"],
+	["unsafe-url", "unsafe-url"],
+	["never", "no-referrer"],
+	["default", "strict-origin-when-cross-origin"],
+	["always", "unsafe-url"],
+	["origin-when-crossorigin", "origin-when-cross-origin"],
+]);
+
+/**
+ * Whether a referrer policy sends no address at all, or only the site's
+ * origin, even to the same site.
+ */
+function dropsPath(policy: string | undefined) {
+	// Matched exactly, in any letter case: " origin " is no policy at all.
+	return ["no-referrer", "origin", "strict-origin"].includes(
+		referrerPolicies.get((policy ?? "").toLowerCase()) ?? "",
+	);
+}
+
+/** A site's host without www., in lower case: www.beautyspaceco.com is beautyspaceco.com. */
+function hostOf(url: URL) {
+	return withoutRootDot(url.hostname).replace(/^www\./u, "");
+}
+
+/** A host name without the dot that can end it, as in beautyspaceco.com., the same name written in full. */
+function withoutRootDot(hostname: string) {
+	return hostname.toLowerCase().replace(/\.$/u, "");
+}
+
+/** This site's host, read as hostOf reads any other. */
+const siteHost = hostOf(new URL(siteOrigin));
+
+/**
+ * Whether a URL leads to this site by another of its addresses: www.,
+ * http://, the host written in full with its final dot, or the site's
+ * Netlify address or a deploy's, like
+ * deploy-preview-1--beautyspaceco.netlify.app.
+ */
+function isOtherAddress(url: URL) {
+	const host = withoutRootDot(url.hostname);
+	return (
+		url.origin !== siteOrigin &&
+		(hostOf(url) === siteHost ||
+			host === netlifyHost ||
+			host.endsWith(`--${netlifyHost}`))
+	);
+}
+
+/** Whether a link leaves out the address of the page it's on, as rel="noreferrer" does. */
+function dropsReferrer(element: Element) {
+	return (
+		(attributeOf(element, "rel") ?? "")
+			.toLowerCase()
+			.split(/[\t\n\f\r ]+/u)
+			.includes("noreferrer") ||
+		dropsPath(attributeOf(element, "referrerpolicy"))
+	);
 }
 
 /**
@@ -700,7 +1198,8 @@ export function checkHtmlPage(html: string, page: HtmlPage): string[] {
 			"has a module script that isn't a script file, so React never starts",
 		);
 	}
-	const elements = allElements(html);
+	const readings = readingsOf(html);
+	const elements = readings.flat();
 	if (elements.some((element) => isHtml(element, "base"))) {
 		problems.push("has a <base>, which changes where every link leads");
 	}
@@ -712,38 +1211,224 @@ export function checkHtmlPage(html: string, page: HtmlPage): string[] {
 			`links ${address} relative to its own address, which Netlify varies`,
 		);
 	}
-	// The language script takes a visit from a page in the other language
-	// for the visitor's choice, so only language links may lead there:
-	// LanguageLink's, which carry its data-language-link marker and the
-	// destination's hreflang. hreflang alone could just describe a link.
+	// The language script tells where a visit came from by its referrer: a
+	// visit from a page of the site in the other language is the visitor's
+	// choice, and one with no referrer comes from outside, where a saved
+	// choice applies. So every link to a page of the site must send the
+	// address of the page it's on, or the script takes the visit for a
+	// choice, or for one from outside, in either language. Only language
+	// links may lead to the other language: LanguageLink's, which carry its
+	// data-language-link marker and the destination's hreflang; hreflang
+	// alone could just describe a link. Only a page runs the script: a
+	// download, a file like a PDF under /es, or a jump within this page is
+	// no visit at all.
 	const crossings = new Set<string>();
+	const silent = new Set<string>();
+	const aliases = new Set<string>();
+	const aliasedFiles = new Set<string>();
+	const embeds = new Set<string>();
+	// An iframe's srcdoc is a page of its own, with this page's address as
+	// its base and its referrer, written inside an attribute, where these
+	// checks don't read its links, frames or addresses. A frame's data:
+	// address, of any type, holds what it shows the same way, and a
+	// javascript: one has a script write it.
+	let hasSrcdoc = false;
+	const inlineFrames = new Set<string>();
+	const scriptAddresses = new Set<string>();
+	/**
+	 * Notes what's wrong with a visit, if anything: to an address a link
+	 * opens, which sends the page's address as the link's rel and
+	 * referrerpolicy allow, or to one a form is sent to, as its rel allows.
+	 */
+	const visit = (href: string, opener: Element) => {
+		// Against the page's own address: #services stays on this page, and
+		// an empty href is this page itself.
+		const url = isPathRelative(href)
+			? null
+			: URL.parse(href, siteUrl(page.path));
+		if (url === null) {
+			return;
+		}
+		// A javascript: address runs a script, which can go anywhere.
+		if (/^javascript:$/u.test(url.protocol)) {
+			scriptAddresses.add(url.href);
+			return;
+		}
+		// Another address of this site, like www. or http://, answers with
+		// a redirect, and a redirect from one site to another drops the
+		// path from the referrer.
+		if (isOtherAddress(url)) {
+			aliases.add(url.href);
+			return;
+		}
+		// A link's jump within this page opens no page, unless it opens a
+		// window. No page is ever in a frame, as netlify.toml's
+		// X-Frame-Options says, so _parent and _top are this page too. A
+		// form sent to #services opens the page again, with its query.
+		const target = (attributeOf(opener, "target") ?? "").toLowerCase();
+		const staysHere =
+			!isHtml(opener, "form") &&
+			href.startsWith("#") &&
+			["", "_self", "_parent", "_top"].includes(target);
+		if (url.origin !== siteOrigin || staysHere || !opensPage(opener, url)) {
+			return;
+		}
+		if (dropsReferrer(opener)) {
+			silent.add(url.pathname);
+		}
+		// Only LanguageLink's links, which are <a> elements, cross: never a
+		// form, an <area> or an SVG drawing's link, whatever they carry.
+		const language = languageOfPath(url.pathname);
+		const isLanguageLink =
+			isHtml(opener, "a") &&
+			attributeOf(opener, "hreflang") === language &&
+			attributeOf(opener, "data-language-link") !== undefined;
+		if (language !== page.language && !isLanguageLink) {
+			crossings.add(url.pathname);
+		}
+	};
 	for (const element of elements) {
+		hasSrcdoc ||=
+			isHtml(element, "iframe") &&
+			attributeOf(element, "srcdoc") !== undefined;
+		// A page of the site in a frame runs the language script there,
+		// with this page as its referrer.
+		// What a frame loads: an iframe with srcdoc shows that instead of
+		// its src, and an empty src is a blank page.
+		let framed: string | undefined;
+		if (isHtml(element, "object")) {
+			framed = attributeOf(element, "data");
+		} else if (
+			["embed", "frame", "iframe"].some((tag) => isHtml(element, tag)) &&
+			!(
+				isHtml(element, "iframe") &&
+				attributeOf(element, "srcdoc") !== undefined
+			)
+		) {
+			framed = attributeOf(element, "src");
+		}
+		const frame =
+			framed === undefined ||
+			urlOf(framed) === "" ||
+			isPathRelative(urlOf(framed))
+				? null
+				: URL.parse(urlOf(framed), siteUrl(page.path));
+		if (frame?.origin === siteOrigin && opensPage(element, frame)) {
+			embeds.add(frame.pathname);
+		}
+		if (frame !== null && /^(?:data|javascript):$/u.test(frame.protocol)) {
+			inlineFrames.add(frame.protocol);
+		}
 		// An SVG drawing's links too, href or xlink:href alike.
 		const isLink =
 			isHtml(element, "a") ||
 			isHtml(element, "area") ||
 			(element.namespaceURI === parse5Html.NS.SVG &&
 				element.tagName === "a");
-		const href = isLink ? urlOf(attributeOf(element, "href") ?? "") : "";
-		// Against the page's own address: #services stays on this page.
-		const url =
-			href === "" || isPathRelative(href)
+		const written = isLink ? attributeOf(element, "href") : undefined;
+		const href = urlOf(written ?? "");
+		// A file, a frame or a link preview's image on another address of
+		// this site can come from another deploy, and the build never looks
+		// for it among the files it writes. What a link opens is a visit,
+		// which visit() reads.
+		for (const address of addressesOf(element)) {
+			const resource = isPathRelative(address)
 				? null
-				: URL.parse(href, siteUrl(page.path));
-		const language =
-			url === null ? page.language : languageOfPath(url.pathname);
-		if (
-			url?.origin === siteOrigin &&
-			language !== page.language &&
-			(attributeOf(element, "hreflang") !== language ||
-				attributeOf(element, "data-language-link") === undefined)
-		) {
-			crossings.add(url.pathname);
+				: URL.parse(address, siteUrl(page.path));
+			if (
+				resource !== null &&
+				isOtherAddress(resource) &&
+				!(written !== undefined && address === href)
+			) {
+				aliasedFiles.add(resource.href);
+			}
 		}
+		if (written !== undefined) {
+			visit(href, element);
+		}
+	}
+	// A form opens a page too, each way it can be sent: at a button's
+	// formaction, or the form's action, or this page, with neither.
+	for (const { form, action } of pageSubmissions(readings)) {
+		visit(urlOf(action), form);
 	}
 	for (const path of crossings) {
 		problems.push(
 			`links ${path}, in the other language, without being a language link`,
+		);
+	}
+	for (const path of silent) {
+		problems.push(
+			`links ${path} without sending its own address, which the language script reads to tell where a visit came from`,
+		);
+	}
+	for (const address of aliases) {
+		problems.push(
+			`links ${address}, another address of this site, where the visit arrives without this page's address: link the path itself`,
+		);
+	}
+	for (const address of aliasedFiles) {
+		problems.push(
+			`uses ${address}, another address of this site, which can serve another deploy's file without the build checking it: use the path, or this site's own address`,
+		);
+	}
+	for (const path of embeds) {
+		problems.push(
+			`embeds ${path}, a page of this site, where the language script would run inside the frame`,
+		);
+	}
+	if (hasSrcdoc) {
+		problems.push(
+			"has an iframe with srcdoc, whose links and frames the build doesn't check: put that content on the page itself",
+		);
+	}
+	if (scriptAddresses.size > 0) {
+		problems.push(
+			"links a javascript: address, which runs a script the build doesn't check: link the page itself",
+		);
+	}
+	// A meta refresh reloads the page, or sends the visitor on, by itself.
+	if (
+		elements.some(
+			(element) =>
+				isHtml(element, "meta") &&
+				attributeOf(element, "http-equiv")?.toLowerCase() === "refresh",
+		)
+	) {
+		problems.push(
+			"has a meta refresh, which moves the visitor without a link they chose: link the page instead",
+		);
+	}
+	for (const scheme of inlineFrames) {
+		problems.push(
+			`has a frame with a ${scheme} address, whose content the build doesn't check: put that content on the page itself`,
+		);
+	}
+	// The page's own policy, as browsers read it with scripts on: each
+	// <meta name="referrer"> whose content is exactly one policy they know,
+	// in any letter case, takes effect where it's parsed. The language
+	// script runs partway through the head, and links are followed after,
+	// so no policy that takes effect anywhere may drop the address. One
+	// browsers ignore, like " same-origin " with spaces, an empty one or a
+	// list, changes nothing, so it's a mistake too.
+	let dropsAddress = false;
+	for (const element of elementsIn(scriptsOn)) {
+		if (
+			isHtml(element, "meta") &&
+			attributeOf(element, "name")?.toLowerCase() === "referrer"
+		) {
+			const content = attributeOf(element, "content") ?? "";
+			if (!referrerPolicies.has(content.toLowerCase())) {
+				problems.push(
+					`has a <meta name="referrer"> that browsers ignore: "${content}"`,
+				);
+			}
+			dropsAddress ||= dropsPath(content);
+		}
+	}
+	if (dropsAddress) {
+		problems.push(
+			"has a referrer policy that drops the page's address, so the language script can't save a choice",
 		);
 	}
 
@@ -785,11 +1470,30 @@ export function checkHtmlPage(html: string, page: HtmlPage): string[] {
 		if (single("property", "og:url") !== address) {
 			problems.push(`og:url isn't ${address}`);
 		}
-		single("property", "og:title");
-		single("property", "og:description");
-		single("name", "twitter:card");
-		if (!single("property", "og:image").startsWith(`${siteOrigin}/`)) {
+		// What a link preview shows: words in each, and the large card,
+		// which fits the 1200 by 630 image.
+		for (const [attribute, value] of [
+			["property", "og:title"],
+			["property", "og:description"],
+			["property", "og:image:alt"],
+			["name", "twitter:image:alt"],
+		] as const) {
+			if (single(attribute, value).trim() === "") {
+				problems.push(`has an empty ${value}`);
+			}
+		}
+		if (single("name", "twitter:card") !== "summary_large_image") {
+			problems.push('needs twitter:card "summary_large_image"');
+		}
+		const image = single("property", "og:image");
+		if (!image.startsWith(`${siteOrigin}/`)) {
 			problems.push(`og:image isn't on ${siteOrigin}`);
+		} else if (
+			!/\.(?:avif|gif|jpe?g|png|webp)$/iu.test(
+				decodedPath(URL.parse(image)?.pathname ?? ""),
+			)
+		) {
+			problems.push(`og:image ${image} isn't an image file`);
 		}
 		if (noindexes.length > 0) {
 			problems.push(
@@ -822,19 +1526,20 @@ export function checkHtmlPage(html: string, page: HtmlPage): string[] {
 			.map((text) => withoutAccents(text));
 		const says = (name: string) =>
 			said.some((text) => namePattern(withoutAccents(name)).test(text));
-		// Her links as browsers read them, and addresses written out.
+		// Her links as browsers read them, any address a form names, and
+		// addresses written out.
 		const found = [
 			...allElements(html)
-				.flatMap(addressesOf)
+				.flatMap((element) =>
+					addressesOf(element).concat(formAddressesOf(element)),
+				)
 				.map((address) => URL.parse(address, `${siteOrigin}/`)),
 			...said.flatMap((text) => addressesIn(text)),
 		].filter((url) => url !== null);
 		for (const other of waxerKeys.filter((key) => key !== waxer)) {
-			const { studio, name, booking, profiles } = waxers[other];
+			const { name, booking, profiles } = waxers[other];
 			// Her studio once, by its full name or, failing that, a short one.
-			const studioSaid = [studio, ...(shortNames[other] ?? [])].find(
-				says,
-			);
+			const studioSaid = namesOfStudio(other).find(says);
 			for (const named of [studioSaid, says(name) ? name : undefined]) {
 				if (named !== undefined) {
 					problems.push(`names ${named}, from the other studio`);

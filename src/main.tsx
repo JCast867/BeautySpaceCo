@@ -1,4 +1,5 @@
 import { StrictMode } from "react";
+import { flushSync } from "react-dom";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { createBrowserRouter } from "react-router";
 
@@ -57,7 +58,14 @@ if (html.hidden !== true) {
 			html.dataset["hydration"] = "skipped";
 			removeWrittenHead();
 		}
-		createRoot(root).render(app);
+		// Drawn now, inside this script, so the browser still finds the
+		// section the address names, like /#services, as in a page the build
+		// wrote. Drawn in a later task, as createRoot alone draws, Chromium
+		// had stopped looking, and the page stayed at its top.
+		const reactRoot = createRoot(root);
+		flushSync(() => {
+			reactRoot.render(app);
+		});
 	}
 }
 

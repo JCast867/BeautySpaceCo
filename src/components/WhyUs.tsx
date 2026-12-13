@@ -29,7 +29,10 @@ export function WhyUs() {
 				 * Two by two on phones, one row from desktop. The hairlines only
 				 * divide items that sit side by side.
 				 */}
-				<ul className="mt-8 grid grid-cols-2 gap-y-10 lg:grid-cols-4">
+				<ul
+					role="list"
+					className="mt-8 grid grid-cols-2 gap-y-10 lg:grid-cols-4"
+				>
 					{points.map(({ key, icon: Icon }) => (
 						<li
 							key={key}

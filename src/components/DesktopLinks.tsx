@@ -44,7 +44,7 @@ export function DesktopLinks({ links }: DesktopLinksProps) {
 	}
 
 	return (
-		<ul className="group/links relative flex items-center">
+		<ul role="list" className="group/links relative flex items-center">
 			{links.map((link) => (
 				<li key={link.label}>
 					<a

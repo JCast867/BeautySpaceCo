@@ -6,6 +6,7 @@ import { expect, test } from "vitest";
 import { waxerAt, waxerKeys, waxerPath } from "../config/waxers.ts";
 import { pathIn } from "../locales/alternates.ts";
 import { useLanguage } from "../locales/language.ts";
+import { fragmentIds } from "../routes/fragment.ts";
 import { htmlPageAt, startAddress } from "../routes/htmlPages.ts";
 
 test.each([
@@ -100,6 +101,12 @@ test.each([
 	// The part that can't be decoded safely keeps its escapes; the rest,
 	// like e%73, is still read, so the page stays Spanish.
 	["/e%73/%2%65%2%65/bare-skin", "/es/404", "/es/%2%65%2%65/bare-skin"],
+	// The router's catch-all can't match across a line break, so an address
+	// with an escaped one matches no route at all, and the router would
+	// draw its own error page. It starts at its not-found page's address.
+	["/es/unknown%0Ademo", "/es/404", "/es/404"],
+	["/foo%0D", "/404", "/404"],
+	["/es/a%E2%80%A8b", "/es/404", "/es/404"],
 ] as const)(
 	"%s, sent as %s, starts at %s, where the router draws it",
 	(pathname, served, expected) => {
@@ -117,4 +124,26 @@ test.each([
 	["/es//cherry-glow", undefined, "/es/cherry-glow"],
 ] as const)("%s, sent as %s, starts at %s", (pathname, served, expected) => {
 	expect(startAddress(pathname, served)).toBe(expected);
+});
+
+// A section's address, like /#services, as a router link or a page drawn
+// from scratch looks it up: the id as written, then decoded, as Chromium
+// and WebKit find it (each row checked in both), so an escaped letter
+// still finds its section. An escape that isn't one stays as written, and
+// bytes that aren't UTF-8 read as U+FFFD.
+test.each([
+	["", []],
+	["#", []],
+	["#services", ["services"]],
+	["#%73ervices", ["%73ervices", "services"]],
+	["#caf%C3%A9", ["caf%C3%A9", "café"]],
+	["#%E9", ["%E9", "�"]],
+	["#%61%ZZ", ["%61%ZZ", "a%ZZ"]],
+	["#a%2", ["a%2"]],
+	["#%C3%28", ["%C3%28", "�("]],
+	["#%ED%A0%80", ["%ED%A0%80", "���"]],
+	["#%EF%BB%BFx", ["%EF%BB%BFx", "﻿x"]],
+	["#%2541", ["%2541", "%41"]],
+] as const)("the fragment %s names %j", (hash, ids) => {
+	expect(fragmentIds(hash)).toEqual(ids);
 });

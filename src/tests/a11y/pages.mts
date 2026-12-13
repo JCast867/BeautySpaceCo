@@ -2,6 +2,7 @@ import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { siteOrigin } from "../../config/site.ts";
+import { namesOtherThan } from "../../prerender/names.ts";
 
 type PageState = {
 	name: string;
@@ -241,16 +242,17 @@ export const canonicalLinks = 'link[rel~="canonical" i]';
 
 /**
  * Names a waxer's page must never mention: the other studio, by its full
- * or short name, and the other waxer. The same as otherStudioNames in
- * src/prerender/html.ts, which reads them from the waxers' config; that
- * imports images, which Playwright can't load.
+ * or short name, and the other waxer, from the list the build's check
+ * reads (src/prerender/names.ts). Her page is known by its address here:
+ * the waxers' config, which knows the addresses, imports images, which
+ * Playwright can't load.
  */
 export function otherStudioOn(path: string): readonly string[] {
 	if (path.endsWith("/bare-skin")) {
-		return ["Cherry Glow Studio", "Cherry Glow", "Estefania"];
+		return namesOtherThan("bareSkinCo");
 	}
 	if (path.endsWith("/cherry-glow")) {
-		return ["Bare Skin Co", "Giselle"];
+		return namesOtherThan("cherryGlowStudio");
 	}
 	return [];
 }

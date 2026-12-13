@@ -42,7 +42,10 @@ export function Services() {
 					</p>
 				</div>
 
-				<ul className="mt-9 grid grid-cols-2 gap-y-9 sm:grid-cols-3 lg:grid-cols-6 lg:gap-y-0">
+				<ul
+					role="list"
+					className="mt-9 grid grid-cols-2 gap-y-9 sm:grid-cols-3 lg:grid-cols-6 lg:gap-y-0"
+				>
 					{services.map(({ key, icon: Icon }) => (
 						<li
 							key={key}
