@@ -3,20 +3,32 @@
 // menus and the head included. src/tests/a11y/billing.spec.mts checks what
 // browsers show and what they announce, with the names they compute.
 
-/**
- * The studios' names: in any case, as copy set in capitals spells them,
- * with any spaces, or none, between a name's words, and as whole words, so
- * "bare skin comfort" or an address like thebareskinco isn't one.
- */
-export const studioNames = /\bBare\s*Skin\s*Co\b|\bCherry\s*Glow\s*Studio\b/giu;
+import { studioNames } from "../config/site.ts";
+import {
+	studioMatched,
+	studioPattern,
+	withoutAccents,
+} from "../prerender/names.ts";
 
-/** The studios a text names, in order. */
+/**
+ * The tag of the billing spec's tests that read the site's own pages, not
+ * a fixture's. src/tests/breakpoints.test.mts counts a Playwright project
+ * among those reading the site at its width only if it runs one of them.
+ */
+export const sitePageTag = "@site-page";
+
+/**
+ * The studios a text names, in order, each by its full name. Names match
+ * as the build's check matches them (src/prerender/names.ts): in any case,
+ * with any spaces or none between a name's words, as whole words, and by a
+ * short form too, so "Cherry Glow" counts as Cherry Glow Studio, while
+ * "bare skin comfort", "bare skin Co-owner" or an address like
+ * thebareskinco doesn't count at all.
+ */
 export function namesIn(said: string) {
-	return Array.from(said.matchAll(studioNames), ([name]) =>
-		name.toLowerCase().startsWith("bare")
-			? "Bare Skin Co"
-			: "Cherry Glow Studio",
-	);
+	return Array.from(withoutAccents(said).matchAll(studioPattern()), (match) =>
+		studioMatched(match),
+	).flatMap((key) => (key === undefined ? [] : [studioNames[key].studio]));
 }
 
 /** Whether a text names both studios, Cherry Glow Studio first. */

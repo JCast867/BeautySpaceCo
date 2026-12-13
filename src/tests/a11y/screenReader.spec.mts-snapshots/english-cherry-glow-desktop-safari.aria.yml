@@ -62,8 +62,7 @@
   - list:
     - listitem: Serving East & West Dundee
     - listitem: Waxing + brows
-    - listitem: Se habla español
-  - paragraph:
-    - link "Español":
-      - /url: /es/cherry-glow
+    - listitem:
+      - link "Se habla español":
+        - /url: /es/cherry-glow
   - paragraph: /© \d+ Beauty Space Co/

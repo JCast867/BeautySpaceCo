@@ -9,8 +9,9 @@ import { platforms, studios } from "./socials.ts";
 type SocialMenuProps = {
 	/**
 	 * The header's card drops down from the bar. The footer's icons sit at
-	 * the very bottom of the page, so their card opens upward instead,
-	 * centered over the icons like the rest of the footer.
+	 * the very bottom of the page, over its darkened photo, so they're cream
+	 * and their card opens upward instead, centered over the icons like the
+	 * rest of the footer.
 	 */
 	placement: "header" | "footer";
 	className?: string;
@@ -18,14 +19,16 @@ type SocialMenuProps = {
 
 const looks = {
 	header: {
+		fill: "espresso",
 		trigger:
 			"size-10 duration-500 hover:text-primary focus-visible:text-primary focus-visible:outline-espresso aria-expanded:text-primary",
 		card: "top-full right-0 mt-3",
 		folded: "[clip-path:inset(0_0_100%_0)]",
 	},
 	footer: {
+		fill: "primary",
 		trigger:
-			"size-12 duration-500 hover:text-primary focus-visible:text-primary focus-visible:outline-espresso aria-expanded:text-primary",
+			"size-12 text-primary duration-500 hover:text-espresso focus-visible:text-espresso focus-visible:outline-primary aria-expanded:text-espresso",
 		card: "bottom-full left-1/2 mb-3 -translate-x-1/2",
 		folded: "[clip-path:inset(100%_0_0_0)]",
 	},
@@ -91,6 +94,7 @@ export function SocialMenu({ placement, className = "" }: SocialMenuProps) {
 
 	return (
 		<ul
+			role="list"
 			ref={rootRef}
 			className={`relative flex items-center gap-1 ${className}`}
 		>
@@ -112,7 +116,7 @@ export function SocialMenu({ placement, className = "" }: SocialMenuProps) {
 							}}
 							className={`group/fill relative isolate flex cursor-pointer items-center justify-center overflow-hidden rounded-full transition-colors ease-glide focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none ${look.trigger}`}
 						>
-							<RisingFill />
+							<RisingFill tone={look.fill} />
 							<Icon />
 						</button>
 
@@ -132,7 +136,7 @@ export function SocialMenu({ placement, className = "" }: SocialMenuProps) {
 									: `invisible opacity-0 duration-200 ease-out ${look.folded}`
 							}`}
 						>
-							<ul>
+							<ul role="list">
 								{studios.map(({ name, font, profiles }) => (
 									<li key={name} className={card.row}>
 										<a

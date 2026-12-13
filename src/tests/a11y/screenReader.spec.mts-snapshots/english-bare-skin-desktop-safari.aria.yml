@@ -63,8 +63,7 @@
   - list:
     - listitem: Serving East & West Dundee
     - listitem: Waxing + brows
-    - listitem: Se habla español
-  - paragraph:
-    - link "Español":
-      - /url: /es/bare-skin
+    - listitem:
+      - link "Se habla español":
+        - /url: /es/bare-skin
   - paragraph: /© \d+ Beauty Space Co/

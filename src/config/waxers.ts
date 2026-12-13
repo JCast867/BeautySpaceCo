@@ -10,7 +10,7 @@ import shareBareSkin from "../assets/share-bare-skin.jpg";
 import shareCherryGlow from "../assets/share-cherry-glow.jpg";
 import type { Language } from "../locales/language.ts";
 import { homePaths, languages } from "../locales/language.ts";
-import { bookingLinks, socialLinks } from "./site.ts";
+import { bookingLinks, socialLinks, studioNames } from "./site.ts";
 
 export type WaxerKey = keyof typeof socialLinks;
 
@@ -42,7 +42,8 @@ type Waxer = {
  * needs:
  * - an entry here, and her key in `waxerKeys`;
  * - her `socialLinks` entry in src/config/site.ts (her key comes from
- *   there) and her `bookingLinks` entry;
+ *   there), her `bookingLinks` entry, and her `studioNames` entry: her
+ *   studio's name and its short forms, and her own name;
  * - her copy in the locale files;
  * - her studio in llms.txt's summary, Studios and Booking lines in
  *   src/prerender/siteFiles.ts, which name each studio;
@@ -55,8 +56,8 @@ type Waxer = {
 export const waxers: Record<WaxerKey, Waxer> = {
 	bareSkinCo: {
 		slug: "bare-skin",
-		name: "Giselle",
-		studio: "Bare Skin Co",
+		name: studioNames.bareSkinCo.waxer,
+		studio: studioNames.bareSkinCo.studio,
 		font: "font-birthstone",
 		photo: {
 			small: bareSkinSmall,
@@ -71,8 +72,8 @@ export const waxers: Record<WaxerKey, Waxer> = {
 	},
 	cherryGlowStudio: {
 		slug: "cherry-glow",
-		name: "Estefania",
-		studio: "Cherry Glow Studio",
+		name: studioNames.cherryGlowStudio.waxer,
+		studio: studioNames.cherryGlowStudio.studio,
 		font: "font-doulaise",
 		photo: {
 			small: cherryGlowSmall,

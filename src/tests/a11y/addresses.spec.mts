@@ -89,6 +89,10 @@ const addresses = [
 	["/es/404", "/es/404"],
 	["/404.html", "/404"],
 	["/es/404.html", "/es/404"],
+	// An escaped line break, which the router's catch-all can't match.
+	["/es/unknown%0Ademo", "/es/404"],
+	["/foo%0D", "/404"],
+	["/es/a%E2%80%A8b", "/es/404"],
 ] as const;
 
 /**

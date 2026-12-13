@@ -68,8 +68,11 @@ for (const {
 			});
 		}
 
-		// What a screen reader gets: every landmark, heading, link, button
-		// and image, with the names it announces. The saved copy lives in
+		// Playwright's model of the accessibility tree, built by the ARIA
+		// rules: every landmark, heading, list, link, button and image, with
+		// its name. A browser's own tree can differ: WebKit, for one, gives
+		// VoiceOver a list without bullets as a plain group unless it says
+		// role="list", as the site's lists do. The saved copy lives in
 		// screenReader.spec.mts-snapshots/. When a change to the page is
 		// intended, review the diff, then save the new version with
 		// `pnpm run test:a11y --update-snapshots`.

@@ -12,6 +12,7 @@ import {
 	otherStudioNames,
 	withoutAccents,
 } from "../prerender/html.ts";
+import type { Reading } from "../prerender/html.ts";
 import { htmlPages } from "../routes/htmlPages.ts";
 import {
 	announced,
@@ -29,10 +30,11 @@ const sharedPages = htmlPages.filter(({ path }) => waxerAt(path) === undefined);
 /** Somewhere on a page, and what it says there. */
 type Place = { where: string; said: string; isPiece: boolean };
 
-// A class like md:block makes a block only at some sizes. Here a line ends
-// wherever it ends at either the narrowest or the widest screen, so
-// correct copy never fails before a deploy; the browser test
-// (a11y/billing.spec.mts) reads the lines each screen size really shows.
+// A class like md:block makes a block only at some sizes, so the page is
+// read twice, at the narrowest and the widest screen, as the build's check
+// reads it: a sentence a wide screen breaks runs on at the narrow one, and
+// must read right there too. The browser test (a11y/billing.spec.mts)
+// reads the lines each project's screen really shows.
 
 /** The attributes that hold copy, shown or announced, rather than addresses or styling. */
 const copyAttributes = new Set([
@@ -65,7 +67,7 @@ function asDrawn(said: string) {
  * A line ends only where a <br> or a block, like a paragraph, ends one,
  * and a flex or grid item's words never run into the next item's.
  */
-function placesNamingBoth(html: string) {
+function placesNamingBoth(html: string, reading: Reading) {
 	const places: Place[] = [];
 	const keep = (where: string, said: string, isPiece: boolean) => {
 		if (new Set(namesIn(said)).size > 1) {
@@ -119,10 +121,8 @@ function placesNamingBoth(html: string) {
 				// a span with Tailwind's block class, ends a line; inline
 				// text like a link runs on. A flex or grid item is a box of
 				// its own, so a space sets it apart.
-				const endsLine =
-					isBlock(child, "narrow") || isBlock(child, "wide");
-				const apart =
-					isItem(child, "narrow") || isItem(child, "wide") ? " " : "";
+				const endsLine = isBlock(child, reading);
+				const apart = isItem(child, reading) ? " " : "";
 				text += `${endsLine ? "\n" : apart}${inner.text}${endsLine || child.tagName === "br" ? "\n" : apart}`;
 				for (const [name, more] of inner.values) {
 					add(name, more);
@@ -156,7 +156,14 @@ function placesNamingBoth(html: string) {
  * reads them (Intl.Segmenter), so a closing quote or a line break counts.
  */
 function misordered(html: string, language = "en") {
-	return placesNamingBoth(html).filter(
+	const places = new Map<string, Place>();
+	for (const reading of ["narrow", "wide"] as const) {
+		for (const place of placesNamingBoth(html, reading)) {
+			// A place that reads the same at both sizes counts once.
+			places.set(`${place.where}\n${place.said}`, place);
+		}
+	}
+	return [...places.values()].filter(
 		({ said, isPiece }) =>
 			reversedSentences(said, language).length > 0 ||
 			(!isPiece && namesIn(said)[0] !== "Bare Skin Co"),
@@ -191,10 +198,15 @@ test.each(sharedPages)(
 	"$path names both studios, Bare Skin Co first each time",
 	({ path, language }) => {
 		const html = renderApp(path);
-		expect(placesNamingBoth(html).length).toBeGreaterThan(1);
+		expect(placesNamingBoth(html, "wide").length).toBeGreaterThan(1);
 		expect(misordered(html, language)).toEqual([]);
 	},
 );
+
+/** A paragraph of three spans, the middle one with these classes. */
+function threeSpans(display: string) {
+	return `<p><span>Waxing: Bare Skin Co.</span> <span class="${display}">Brows: Cherry Glow Studio</span> <span>Bare Skin Co and Cherry Glow Studio, one suite</span></p>`;
+}
 
 test("a list in the right order can't hide a reversed one", () => {
 	const inOrder = "<ul><li>Bare Skin Co</li><li>Cherry Glow Studio</li></ul>";
@@ -271,13 +283,16 @@ test("a list in the right order can't hide a reversed one", () => {
 	// Lines as browsers draw them: a span Tailwind makes a block, at every
 	// size or some, is a line of its own, so the lines around it aren't one
 	// long sentence.
-	for (const display of ["block", "@xl:block"]) {
-		expect(
-			misordered(
-				`<p><span>Waxing: Bare Skin Co.</span> <span class="${display}">Brows: Cherry Glow Studio</span> <span>Bare Skin Co and Cherry Glow Studio, one suite</span></p>`,
-			),
-		).toEqual([]);
-	}
+	expect(misordered(threeSpans("block"))).toEqual([]);
+	// A line only a wide screen breaks runs on at a narrow one, where these
+	// read as one sentence that names Cherry Glow Studio first.
+	expect(misordered(threeSpans("@xl:block"))).not.toEqual([]);
+	// A reversed sentence a phone shows, split only on a wider screen.
+	expect(
+		misordered(
+			'<p>Bare Skin Co and Cherry Glow Studio share a space. <span class="md:block">Cherry</span> <span class="md:block">Glow and Bare Skin Co offer brows.</span></p>',
+		),
+	).not.toEqual([]);
 	// A link holding only an icon is announced by its title, so a list
 	// that names Cherry Glow Studio first that way is caught.
 	expect(
@@ -319,6 +334,39 @@ test("a list in the right order can't hide a reversed one", () => {
 			'<ul><li>Cherry <strong class="name">Glow</strong> Studio</li><li>Bare Skin Co</li></ul>',
 		).map(({ where }) => where),
 	).toContain("<ul>");
+	// Names match as the build's check matches them: a short form names its
+	// studio, and a final "Co" running on into a word, as in co-owner,
+	// doesn't name one.
+	expect(namesIn("Cherry Glow Studio, then Cherry Glow")).toEqual([
+		"Cherry Glow Studio",
+		"Cherry Glow Studio",
+	]);
+	// As a paragraph and a heading read, a line apart, with any hyphen.
+	expect(namesIn("Show off your bare skin\nCo-owner Estefania")).toEqual([]);
+	expect(namesIn("Show off your bare skin\nCo\u2011owner Estefania")).toEqual(
+		[],
+	);
+	// Branded wording keeps the name, so the order still counts.
+	expect(
+		namesIn("Cherry Glow Studio and Bare Skin Co-approved aftercare"),
+	).toEqual(["Cherry Glow Studio", "Bare Skin Co"]);
+	expect(
+		misordered(
+			"<p>Cherry Glow Studio and Bare Skin Co-approved aftercare.</p>",
+		),
+	).not.toEqual([]);
+	expect(
+		misordered(
+			"<p>Cherry Glow y Bare Skin Co comparten este espacio.</p>",
+			"es",
+		),
+	).not.toEqual([]);
+	expect(
+		misordered(
+			"<p>Bare Skin Co y Cherry Glow comparten este espacio.</p>",
+			"es",
+		),
+	).toEqual([]);
 	// Flex and grid items are boxes of their own, so their words don't run
 	// together, though JSX on separate lines writes them with no space
 	// between, as here.

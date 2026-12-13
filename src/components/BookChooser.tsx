@@ -191,7 +191,7 @@ export function BookChooser({ look, onOpen, children }: BookChooserProps) {
 			<div
 				className={`${card.shell} max-w-[calc(100vw-2.5rem)] transition-[clip-path,opacity] duration-500 ease-glide [clip-path:inset(0_0_0_0)] motion-reduce:transition-none starting:opacity-0 starting:[clip-path:inset(0_0_100%_0)] ${style.card}`}
 			>
-				<ul>
+				<ul role="list">
 					{waxerKeys.map((key) => {
 						const { studio, font, booking } = waxers[key];
 						return (

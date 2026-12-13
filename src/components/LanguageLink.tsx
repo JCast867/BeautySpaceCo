@@ -4,6 +4,11 @@ import { translations } from "../locales/language.ts";
 type LanguageLinkProps = {
 	className: string;
 	onClick?: () => void;
+	/**
+	 * Words of its own, in the other language too, like the footer's "Se
+	 * habla español". Without them it shows that language's name.
+	 */
+	children?: string;
 };
 
 /**
@@ -22,7 +27,11 @@ type LanguageLinkProps = {
  * without saying where it came from, so that isn't remembered, and with
  * the other language saved, / opened that way switches to it.
  */
-export function LanguageLink({ className, onClick }: LanguageLinkProps) {
+export function LanguageLink({
+	className,
+	onClick,
+	children,
+}: LanguageLinkProps) {
 	const { language, path } = useAlternate();
 	return (
 		<a
@@ -33,7 +42,7 @@ export function LanguageLink({ className, onClick }: LanguageLinkProps) {
 			onClick={onClick}
 			className={className}
 		>
-			{translations[language].navigation.languageName}
+			{children ?? translations[language].navigation.languageName}
 		</a>
 	);
 }

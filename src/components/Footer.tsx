@@ -1,5 +1,9 @@
 import { Link, useLocation } from "react-router";
 
+import footerSmall from "../assets/footer-768.webp";
+import footerMedium from "../assets/footer-1280.webp";
+import footerLarge from "../assets/footer-1920.webp";
+import footerExtraLarge from "../assets/footer-2560.webp";
 import { waxerAt } from "../config/waxers.ts";
 import { homePaths, translations, useLanguage } from "../locales/language.ts";
 import { LanguageLink } from "./LanguageLink.tsx";
@@ -7,10 +11,12 @@ import { ProfileLinks } from "./ProfileLinks.tsx";
 import { SocialMenu } from "./SocialMenu.tsx";
 
 /**
- * A light footer, as the waxers asked for: the site's name, its social
- * profiles and the details line, over a slim espresso bar. On a waxer's
- * own page the icons go straight to her profiles, so that footer names only
- * her studio.
+ * The site's name, its social profiles and the details line, in cream over
+ * the waxers' flat-lay photo, darkened so the text reads, above a slim
+ * espresso bar. Giselle's side of the photo comes first, on the left. The
+ * photo is on every page, a waxer's own included, by the owners' choice.
+ * On her page the icons go straight to her profiles, so its text names
+ * only her studio.
  */
 export function Footer() {
 	const language = useLanguage();
@@ -19,50 +25,83 @@ export function Footer() {
 	const details = [
 		{ key: "area", label: text.footer.area },
 		{ key: "services", label: text.footer.services },
-		// Always Spanish, so screen readers pronounce it as Spanish
-		{ key: "language", label: text.footer.language, lang: "es" },
 	];
-
 	return (
-		<footer className="border-t border-espresso/10 bg-linen text-espresso">
-			<div className="mx-auto flex max-w-7xl flex-col items-center px-5 py-14 text-center sm:px-8 lg:px-16 lg:py-20">
-				<Link
-					to={homePaths[language]}
-					className="rounded-sm font-didone text-3xl/tight tracking-[0.02em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-espresso lg:text-4xl/tight"
-				>
-					Beauty Space Co
-				</Link>
+		// Espresso under the photo too, so the cream text reads before the
+		// photo, which loads only as the footer nears, arrives.
+		<footer className="bg-espresso">
+			<div className="relative isolate text-primary">
+				<img
+					src={footerMedium}
+					srcSet={`${footerSmall} 768w, ${footerMedium} 1280w, ${footerLarge} 1920w, ${footerExtraLarge} 2560w`}
+					sizes="100vw"
+					width={1280}
+					height={1024}
+					alt=""
+					loading="lazy"
+					decoding="async"
+					className="absolute inset-0 -z-20 size-full object-cover"
+				/>
+				<div
+					aria-hidden="true"
+					className="absolute inset-0 -z-10 bg-espresso/85"
+				/>
+				<div className="mx-auto flex max-w-7xl flex-col items-center px-5 py-14 text-center sm:px-8 lg:px-16 lg:py-20">
+					<Link
+						to={homePaths[language]}
+						className="rounded-sm font-didone text-3xl/tight tracking-[0.02em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:text-4xl/tight"
+					>
+						Beauty Space Co
+					</Link>
 
-				{waxer === undefined ? (
-					<SocialMenu placement="footer" className="mt-5 lg:mt-7" />
-				) : (
-					<ProfileLinks
-						waxer={waxer}
-						look="footer"
-						className="mt-5 lg:mt-7"
-					/>
-				)}
+					{waxer === undefined ? (
+						<SocialMenu
+							placement="footer"
+							className="mt-5 lg:mt-7"
+						/>
+					) : (
+						<ProfileLinks
+							waxer={waxer}
+							look="footer"
+							className="mt-5 lg:mt-7"
+						/>
+					)}
 
-				<ul className="mt-4 flex flex-col items-center gap-2 text-xs font-medium tracking-[0.25em] text-espresso/75 uppercase lg:mt-6 lg:flex-row lg:gap-0">
-					{details.map(({ key, label, lang }, index) => (
-						<li key={key} lang={lang}>
-							{index > 0 && (
-								<span
-									aria-hidden="true"
-									className="hidden px-4 lg:inline"
-								>
-									/
-								</span>
-							)}
-							{label}
+					<ul
+						role="list"
+						className="mt-4 flex flex-col items-center gap-2 text-xs font-medium tracking-[0.25em] text-primary/85 uppercase lg:mt-6 lg:flex-row lg:gap-0"
+					>
+						{details.map(({ key, label }, index) => (
+							<li key={key}>
+								{index > 0 && (
+									<span
+										aria-hidden="true"
+										className="hidden px-4 lg:inline"
+									>
+										/
+									</span>
+								)}
+								{label}
+							</li>
+						))}
+						{/*
+						 * The last detail is the way to this page in the other
+						 * language, said in that language: "Se habla español" on
+						 * English pages, "We speak English" on Spanish ones.
+						 */}
+						<li>
+							<span
+								aria-hidden="true"
+								className="hidden px-4 lg:inline"
+							>
+								/
+							</span>
+							<LanguageLink className="inline-block rounded-sm py-2 underline decoration-current decoration-1 underline-offset-4 transition-colors duration-300 ease-glide hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
+								{text.footer.language}
+							</LanguageLink>
 						</li>
-					))}
-				</ul>
-
-				{/* outside the details list, which is only the site's details */}
-				<p className="mt-6 lg:mt-8">
-					<LanguageLink className="rounded-sm py-2 font-didone text-lg underline decoration-espresso/35 decoration-1 underline-offset-8 transition-colors duration-300 ease-glide hover:decoration-espresso focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-espresso motion-reduce:transition-none" />
-				</p>
+					</ul>
+				</div>
 			</div>
 
 			{/*

@@ -229,6 +229,10 @@
 
 		// ---- Accessibility (Link/NavLink are react-router anchors) ----
 		"jsx-a11y/anchor-ambiguous-text": "error",
+		"jsx-a11y/no-redundant-roles": [
+			"error",
+			{ "ul": ["list"], "ol": ["list"] }
+		],
 		"jsx-a11y/anchor-has-content": [
 			"error",
 			{ "components": ["Link", "NavLink"] }

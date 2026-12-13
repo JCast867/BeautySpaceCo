@@ -1,4 +1,13 @@
-@import "tailwindcss";
+/*
+ * Tailwind writes CSS for every class name it finds, so it reads only the
+ * site's own code, here in src/. Not the docs and scripts around it, whose
+ * words, like "table" or "shadow", read as classes, and not the tests or
+ * the build's checks (src/prerender), whose odd class strings would only
+ * add rules, some of them CSS that can't build.
+ */
+@import "tailwindcss" source(".");
+@source not "./tests";
+@source not "./prerender";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {

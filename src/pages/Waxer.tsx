@@ -142,7 +142,10 @@ export function Waxer({ waxer: key }: WaxerProps) {
 										&rarr;
 									</span>
 								</a>
-								<ul className="flex flex-wrap gap-x-7">
+								<ul
+									role="list"
+									className="flex flex-wrap gap-x-7"
+								>
 									{platforms.map(
 										({ key: platform, label }) => (
 											<li key={platform}>

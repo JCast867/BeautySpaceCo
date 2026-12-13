@@ -30,23 +30,15 @@ test.each([
 	{
 		path: "/",
 		home: "/",
-		other: { href: "/es", language: "es", name: "Español" },
-		details: [
-			"Serving East &amp; West Dundee",
-			"Waxing + brows",
-			"Se habla español",
-		],
+		other: { href: "/es", language: "es", name: "Se habla español" },
+		details: ["Serving East &amp; West Dundee", "Waxing + brows"],
 		instagram: "Follow us on Instagram",
 	},
 	{
 		path: "/es",
 		home: "/es",
-		other: { href: "/", language: "en", name: "English" },
-		details: [
-			"Atendemos East y West Dundee",
-			"Depilación + cejas",
-			"Se habla español",
-		],
+		other: { href: "/", language: "en", name: "We speak English" },
+		details: ["Atendemos East y West Dundee", "Depilación + cejas"],
 		instagram: "Síguenos en Instagram",
 	},
 ])(
@@ -70,11 +62,14 @@ test.each([
 			([, detail]) => detail,
 		);
 		expect(text).toEqual(details);
-		expect(html).toContain('<li lang="es">');
 		expect(html).toContain(`aria-label="${instagram}"`);
 
-		// The same page in the other language, outside the details list.
+		// The last detail is this page in the other language, in that
+		// language's words, after its separator.
 		expect(languageLink(html)).toEqual(other);
+		expect(html).toMatch(
+			/<li><span aria-hidden="true"[^>]*>\/<\/span><a href="[^"]+" hrefLang="\w+"[^>]*>[^<]+<\/a><\/li><\/ul>/u,
+		);
 
 		// Every page has its own booking button, so the footer doesn't.
 		for (const link of Object.values(bookingLinks)) {
@@ -91,7 +86,11 @@ test.each([
 		waxer: "bareSkinCo",
 		other: "cherryGlowStudio",
 		labels: ["Bare Skin Co on Instagram", "Bare Skin Co on TikTok"],
-		alternate: { href: "/es/bare-skin", language: "es", name: "Español" },
+		alternate: {
+			href: "/es/bare-skin",
+			language: "es",
+			name: "Se habla español",
+		},
 	},
 	{
 		path: "/es/cherry-glow",
@@ -101,7 +100,11 @@ test.each([
 			"Cherry Glow Studio en Instagram",
 			"Cherry Glow Studio en TikTok",
 		],
-		alternate: { href: "/cherry-glow", language: "en", name: "English" },
+		alternate: {
+			href: "/cherry-glow",
+			language: "en",
+			name: "We speak English",
+		},
 	},
 ] as const)(
 	"footer on $path links straight to her own profiles and leaves out the other studio",

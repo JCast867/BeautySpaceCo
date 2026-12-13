@@ -83,8 +83,9 @@ export function htmlPageAt(pathname: string): HtmlPage {
  * escape like %E9 elsewhere in the address stops the router decoding),
  * and it finds a page's file at other spellings, like /BARE-SKIN.HTML. So
  * the address is read as Netlify reads it, and when the server sent a page
- * the router draws differently there, the app starts at that page's own
- * address, where React can take over the page the server sent.
+ * the router draws differently there, or where the router draws nothing,
+ * the app starts at that page's own address, where React can take over
+ * the page the server sent.
  */
 export function startAddress(pathname: string, servedPage: string | undefined) {
 	// Read part by part. Decoding a part can make a new escape, like %2e
@@ -102,7 +103,15 @@ export function startAddress(pathname: string, servedPage: string | undefined) {
 		})
 		.join("/");
 	const served = htmlPages.find(({ path }) => path === servedPage);
-	return served?.status === 200 && htmlPageAt(address).path !== served.path
-		? served.path
-		: address;
+	if (served === undefined) {
+		return address;
+	}
+	if (served.status === 200 && htmlPageAt(address).path !== served.path) {
+		return served.path;
+	}
+	// The router's catch-all can't match across a line break, so an address
+	// with an escaped one, like /es/x%0Ay, matches no route at all, and the
+	// router would draw its own error page over the not-found page the
+	// server sent. That page's own address draws it.
+	return matchRoutes(routes, address) === null ? served.path : address;
 }
