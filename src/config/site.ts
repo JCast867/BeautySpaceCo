@@ -51,7 +51,7 @@ export const socialLinks = {
 		tiktok: "https://www.tiktok.com/@_thebareskinco",
 	},
 	cherryGlowStudio: {
-		instagram: "https://www.instagram.com/cherryglow.studioo",
+		instagram: "https://www.instagram.com/cherryyglow.studioo",
 		tiktok: "https://www.tiktok.com/@cherryy_glow_studio",
 	},
 };

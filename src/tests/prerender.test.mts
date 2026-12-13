@@ -13,7 +13,7 @@ import { expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 
 import { App } from "../App.tsx";
-import { siteOrigin, siteUrl } from "../config/site.ts";
+import { siteOrigin, siteUrl, socialLinks } from "../config/site.ts";
 import { prerenderPages, renderPage } from "../entryServer.tsx";
 import {
 	checkHtmlPage,
@@ -1046,6 +1046,12 @@ test("a studio page that names the other studio through markup fails the check",
 	).toContain("names Cherry Glow Studio, from the other studio");
 });
 
+/** Cherry Glow Studio's Instagram, as the site links it. */
+const cherryInstagram = socialLinks.cherryGlowStudio.instagram;
+
+/** Its handle, the part after instagram.com/. */
+const cherryHandle = new URL(cherryInstagram).pathname.slice(1);
+
 // Nor does her page link the other studio's booking site or profiles, and
 // ordinary words that only look like a name, like "bare skin comfortable",
 // aren't one.
@@ -1056,13 +1062,11 @@ test("a studio page that links the other studio fails the check, and plain words
 		checkHtmlPage(
 			bareHtml.replace(
 				"</footer>",
-				'<a href="https://instagram.com/cherryglow.studioo/">Instagram</a></footer>',
+				`<a href="https://instagram.com/${cherryHandle}/">Instagram</a></footer>`,
 			),
 			bare,
 		),
-	).toContain(
-		"links https://www.instagram.com/cherryglow.studioo, from the other studio",
-	);
+	).toContain(`links ${cherryInstagram}, from the other studio`);
 	const cherry = pageAt("/cherry-glow");
 	const cherryHtml = fillTemplate(template, cherry, await renderPage(cherry));
 	expect(
@@ -1270,11 +1274,9 @@ test("the other studio is read as browsers draw the page and as addresses resolv
 	expect(
 		await checkedWithFooter(
 			"/bare-skin",
-			'<a href="https://www.instagram.com:443/cherryglow.studioo">Instagram</a>',
+			`<a href="https://www.instagram.com:443/${cherryHandle}">Instagram</a>`,
 		),
-	).toContain(
-		"links https://www.instagram.com/cherryglow.studioo, from the other studio",
-	);
+	).toContain(`links ${cherryInstagram}, from the other studio`);
 	expect(
 		await checkedWithFooter(
 			"/cherry-glow",
@@ -1285,11 +1287,9 @@ test("the other studio is read as browsers draw the page and as addresses resolv
 	expect(
 		await checkedWithFooter(
 			"/bare-skin",
-			'<a href="https://www.instagram.c&#9;om/cherryglow.studioo">Instagram</a>',
+			`<a href="https://www.instagram.c&#9;om/${cherryHandle}">Instagram</a>`,
 		),
-	).toContain(
-		"links https://www.instagram.com/cherryglow.studioo, from the other studio",
-	);
+	).toContain(`links ${cherryInstagram}, from the other studio`);
 	// Her studio by its short name too.
 	expect(
 		await checkedWithFooter("/bare-skin", "<p>Ask about Cherry Glow</p>"),
